@@ -4,7 +4,7 @@
     <ManagerTargetFramework Condition="'$(ManagerTargetFramework)' == ''">net10.0-windows</ManagerTargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>阿舍雲管理</Product>
     <SatelliteResourceLanguages>zh-Hant</SatelliteResourceLanguages>
   </PropertyGroup>
