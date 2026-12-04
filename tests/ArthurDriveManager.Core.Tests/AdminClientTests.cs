@@ -99,7 +99,7 @@ public sealed class AdminClientTests
         await client.AddLinkAsync("相片/2026", null);
         await client.PatchSettingsAsync(new Dictionary<string, object?> { ["quota_gb"] = 600, ["web_url"] = null });
 
-        Assert.AreEqual("""{"path":"相片/2026","expires_days":null}""", Decode(handler.Requests[0].Body));
+        Assert.AreEqual("""{"path":"相片/2026","expires_days":null,"role":"viewer","quota_bytes":null}""", Decode(handler.Requests[0].Body));
         Assert.AreEqual("""{"quota_gb":600,"web_url":null}""", handler.Requests[1].Body);
         Assert.AreEqual(HttpMethod.Patch, handler.Requests[1].Request.Method);
     }
@@ -118,6 +118,40 @@ public sealed class AdminClientTests
         Assert.AreEqual("/admin/v1/apps/a%2Fb%3F/disable", handler.Requests[1].Request.RequestUri!.AbsolutePath);
         Assert.AreEqual("?limit=50&before=99&action=rejected", handler.Requests[2].Request.RequestUri!.Query);
         Assert.AreEqual("a%20b/%23c", AdminClient.PathSegments("a b/#c"));
+    }
+
+    [TestMethod]
+    public async Task Editable_link_sends_role_and_folder_quota()
+    {
+        var handler = new FakeHandler { Reply = _ => Json(HttpStatusCode.OK, """{"link":{"id":3,"code":"c","path":"收件匣","name":"收件匣","kind":"dir","created_at":"2026-12-04T01:00:00.000Z","expires_at":null,"expired":false,"active":true,"disabled_at":null,"disabled_reason":null,"disabled_reason_text":null,"last_opened_at":null,"url":"https://x/#link=c","role":"editor","quota_bytes":1073741824,"used_bytes":1572864}}""") };
+        using var client = new AdminClient(() => new AdminEndpoint(1, "t"), handler);
+
+        var link = (await client.AddLinkAsync("收件匣", null, "editor", 1073741824L)).Link;
+        await client.SetLinkPermissionAsync(3, "viewer", 1073741824L);
+
+        Assert.IsTrue(link.Editable);
+        Assert.AreEqual("編輯（1.5 MB / 1.0 GB）", link.PermissionText);
+        StringAssert.Contains(handler.Requests[0].Body!, "\"role\":\"editor\"");
+        StringAssert.Contains(handler.Requests[0].Body!, "\"quota_bytes\":1073741824");
+        Assert.AreEqual("/admin/v1/links/3", handler.Requests[1].Request.RequestUri!.AbsolutePath);
+        StringAssert.Contains(handler.Requests[1].Body!, "\"quota_bytes\":null", "檢視的連結不送上限");
+    }
+
+    [TestMethod]
+    public async Task New_program_folder_is_checked_before_creating()
+    {
+        var handler = new FakeHandler { Reply = _ => Json(HttpStatusCode.OK, """{"root":"apps/diary","items":3,"overlaps":[{"name":"photos","root":"apps"}]}""") };
+        using var client = new AdminClient(() => new AdminEndpoint(1, "t"), handler);
+
+        var check = await client.CheckAppRootAsync("diary", null);
+        var custom = await client.CheckAppRootAsync("diary", "");
+
+        Assert.AreEqual("?name=diary", handler.Requests[0].Request.RequestUri!.Query, "用建議的資料夾時不送 root");
+        Assert.AreEqual("?name=diary&root=", handler.Requests[1].Request.RequestUri!.Query, "整個雲端硬碟要送空字串");
+        StringAssert.Contains(check.Warning, "已經有 3 個項目");
+        StringAssert.Contains(check.Warning, "photos（/apps）");
+        Assert.AreEqual("", new AppRootCheck("apps/x", 0, new()).Warning, "沒什麼要注意的就不問");
+        Assert.AreEqual(3, custom.Items);
     }
 
     [TestMethod]

@@ -113,6 +113,10 @@ public sealed class LiveHostTests
             Assert.IsNotNull(link.ExpiresAt);
             Assert.IsNull((await client.SetLinkExpiryAsync(link.Id, null)).Link.ExpiresAt);
             Assert.AreEqual("已停用", (await client.SetLinkEnabledAsync(link.Id, false)).Link.StatusText);
+            var inbox = (await client.AddLinkAsync("文件", null, "editor", 20L * 1024 * 1024)).Link;
+            Assert.IsTrue(inbox.Editable && inbox.QuotaBytes == 20L * 1024 * 1024 && inbox.UsedBytes > 0, inbox.PermissionText);
+            Assert.AreEqual("檢視", (await client.SetLinkPermissionAsync(inbox.Id, "viewer", null)).Link.PermissionText);
+            await client.RemoveLinkAsync(inbox.Id);
             Assert.AreEqual(1, (await client.LinksAsync()).Links.Count);
             var listed = await client.FilesAsync("");
             Assert.AreEqual(1, listed.Entries!.Single(entry => entry.Name == "相片").Shares);

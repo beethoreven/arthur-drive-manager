@@ -35,7 +35,12 @@ public partial class LinksPage : PageBase
     {
         var link = Selected;
         CopyButton.IsEnabled = link is { Active: true, Url: not null };
-        ToggleButton.IsEnabled = ExpiryButton.IsEnabled = RemoveButton.IsEnabled = link is not null;
+        // 隨機碼加密後只有這台電腦的這個 Windows 使用者解得開：在別台電腦還原了備份時連結照樣能用，但顯示不出網址。
+        CopyButton.ToolTip = link is { CodeLost: true }
+            ? "這條連結的網址在這台電腦上解不開（例如從別台電腦還原了備份）。連結照樣能用；要再傳給別人就重新建立一條。"
+            : null;
+        ToolTipService.SetShowOnDisabled(CopyButton, true);
+        ToggleButton.IsEnabled = ExpiryButton.IsEnabled = PermissionButton.IsEnabled = RemoveButton.IsEnabled = link is not null;
         // 停用（你按的，或項目不見了、被換掉而自動停用）才有「啟用」；只是到期的要改期限。
         ToggleButton.Content = link?.DisabledReason is not null ? "啟用…" : "停用";
     }
@@ -49,13 +54,9 @@ public partial class LinksPage : PageBase
         var answer = LinkDialog.AskNew(this, "");
         if (answer is null) return;
         LinkResult? result = null;
-        if (!await RunAsync(async () => result = await Admin.AddLinkAsync(answer.Path, answer.Days))) return;
+        if (!await RunAsync(async () => result = await Admin.AddLinkAsync(answer.Path, answer.Days, answer.Role, answer.QuotaBytes))) return;
         await RefreshAsync();
-        var link = result!.Link;
-        Sharing.OfferCopy(
-            this, link.Url,
-            $"已經建立 {link.PathText} 的公開連結（{(link.ExpiresAt is null ? "不會到期" : $"{link.ExpiresText} 到期")}）。",
-            "拿到這個網址的人不用登入，就能看與下載：");
+        Sharing.OfferLinkCopy(this, result!.Link);
     }
 
     private void OnCopy(object sender, RoutedEventArgs e)
@@ -73,9 +74,11 @@ public partial class LinksPage : PageBase
             ? $"停用 {link.PathText} 的公開連結？\n\n拿著這個網址的人下一次打開就會被拒絕。之後可以再啟用。"
             : link.DisabledReason == "manual"
                 ? null
-                : $"重新啟用 {link.PathText} 的公開連結？\n\n停用的原因：{link.DisabledReasonText ?? link.DisabledReason}。" +
-                  "啟用之後會指到那個位置上現在的項目：先確認它就是你要公開的東西。";
-        if (question is not null && !Ui.Confirm(this, question)) return;
+                : $"重新啟用 {link.PathText} 的公開連結？\n\n停用的原因：{link.DisabledReasonText ?? link.DisabledReason}。\n\n" +
+                  "啟用之後會指到那個位置上「現在」的項目，可能是後來放進去、同名的另一個東西：" +
+                  "先在檔案頁確認它就是你要公開的，再按確定。";
+        // 項目不見了、被換掉而停用的，重新啟用可能公開到別的東西：這種的預設按鈕是取消。
+        if (question is not null && !(enable ? Ui.ConfirmDanger(this, question) : Ui.Confirm(this, question))) return;
         LinkResult? result = null;
         if (!await RunAsync(async () => result = await Admin.SetLinkEnabledAsync(link.Id, enable))) return;
         await RefreshAsync();
@@ -88,6 +91,14 @@ public partial class LinksPage : PageBase
         var answer = LinkDialog.AskExpiry(this, link.Path);
         if (answer is null) return;
         if (await RunAsync(() => Admin.SetLinkExpiryAsync(link.Id, answer.Days))) await RefreshAsync();
+    }
+
+    private async void OnPermission(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } link) return;
+        var answer = LinkDialog.AskPermission(this, link);
+        if (answer is null) return;
+        if (await RunAsync(() => Admin.SetLinkPermissionAsync(link.Id, answer.Role, answer.QuotaBytes))) await RefreshAsync();
     }
 
     private async void OnRemove(object sender, RoutedEventArgs e)

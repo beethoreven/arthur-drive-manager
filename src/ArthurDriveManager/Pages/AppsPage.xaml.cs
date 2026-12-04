@@ -58,7 +58,15 @@ public partial class AppsPage : PageBase
         if (root is null) return;
         AppWithKey? created = null;
         var normalized = Inputs.CloudPath(root);
-        if (!await RunAsync(async () => created = await Admin.AddAppAsync(name, normalized == suggested ? null : normalized))) return;
+        var rootArg = normalized == suggested ? null : normalized;
+        AppRootCheck? check = null;
+        if (!await RunAsync(async () => check = await Admin.CheckAppRootAsync(name, rootArg))) return;
+        if (check!.Warning.Length > 0
+            && !Ui.ConfirmDanger(this, $"程式 {name} 的資料夾要注意：\n\n{check.Warning}\n\n確定用這個資料夾建立？"))
+        {
+            return;
+        }
+        if (!await RunAsync(async () => created = await Admin.AddAppAsync(name, rootArg))) return;
         await RefreshAsync();
         if (created!.Key is { } key) KeyDialog.Show(this, created.App.Name, key, rotated: false);
     }

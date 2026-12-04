@@ -37,6 +37,7 @@ public static class Display
         ["link_add"] = "建立公開連結",
         ["link_disable"] = "停用公開連結",
         ["link_expiry"] = "改公開連結的到期日",
+        ["link_permission"] = "改公開連結的權限",
         ["link_remove"] = "刪除公開連結",
         ["link_reapply"] = "重新啟用公開連結",
         ["link_disabled"] = "公開連結自動停用",

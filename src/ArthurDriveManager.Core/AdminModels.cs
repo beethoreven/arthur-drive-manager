@@ -143,6 +143,27 @@ public sealed record AppList(List<AppInfo> Apps);
 
 public sealed record AppWithKey(AppInfo App, string? Key);
 
+public sealed record AppRootOverlap(string Name, string Root);
+
+/// <summary>新增程式之前看根資料夾：裡面已經有幾個項目、跟哪些程式的根資料夾重疊。</summary>
+public sealed record AppRootCheck(string Root, int Items, List<AppRootOverlap> Overlaps)
+{
+    /// <summary>要先問過才建立的原因；沒有就是空的。</summary>
+    public string Warning
+    {
+        get
+        {
+            var reasons = new List<string>();
+            if (Items > 0)
+                reasons.Add($"/{Root} 裡已經有 {Items} 個項目（例如刪掉的程式留下的檔案）：新的程式全部讀得到、改得到。");
+            if (Overlaps.Count > 0)
+                reasons.Add("跟這些程式的資料夾重疊，彼此讀得到、改得到對方的檔案：" +
+                            string.Join("、", Overlaps.Select(o => $"{o.Name}（/{o.Root}）")) + "。");
+            return string.Join("\n\n", reasons);
+        }
+    }
+}
+
 // ---------------------------------------------------------------- 檔案
 
 public sealed record FileEntry(string Name, string Type, DateTimeOffset? Mtime, long? Size, int Shares, int Links)
@@ -211,7 +232,8 @@ public sealed record PersonInfo(
     bool Disabled,
     DateTimeOffset? LastLoginAt,
     List<ShareInfo> Shares,
-    List<SessionInfo> Sessions)
+    List<SessionInfo> Sessions,
+    bool IdentityBound = false)
 {
     public string Who => Owner ? $"{Email}（擁有者）" : Email;
     public string StatusText => Disabled ? "已停用" : Owner ? "全部檔案" : $"{Shares.Count(s => s.Active)} 筆分享";
@@ -223,7 +245,7 @@ public sealed record PeopleList(List<PersonInfo> People);
 
 public sealed record LinkInfo(
     int Id,
-    string Code,
+    string? Code,
     string Path,
     string Name,
     string Kind,
@@ -235,9 +257,18 @@ public sealed record LinkInfo(
     string? DisabledReason,
     string? DisabledReasonText,
     DateTimeOffset? LastOpenedAt,
-    string? Url)
+    string? Url,
+    string Role = "viewer",
+    long? QuotaBytes = null,
+    long? UsedBytes = null,
+    bool CodeLost = false)
 {
     public string PathText => "/" + Path;
+    public bool Editable => Role == "editor";
+    /// <summary>檢視，或「編輯（已用／上限）」：可以編輯的連結一定有資料夾的上限。</summary>
+    public string PermissionText => Editable
+        ? $"編輯（{Formatting.Bytes(UsedBytes ?? 0)} / {Formatting.Bytes(QuotaBytes ?? 0)}）"
+        : "檢視";
     public string ExpiresText => ExpiresAt is null ? "不會到期" : Formatting.LocalTime(ExpiresAt);
     public string LastOpenedText => Formatting.LocalTime(LastOpenedAt, "還沒被打開過");
     public string StatusText => Active ? "使用中"

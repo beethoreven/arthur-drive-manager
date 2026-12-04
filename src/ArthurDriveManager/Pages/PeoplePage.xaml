@@ -76,6 +76,8 @@
                 <StackPanel>
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="ResetIdentityButton" Click="OnResetIdentity" Content="重設 Google 帳號…" Margin="8,0,0,0"
+                                    ToolTip="第一次登入時記下了這個地址的 Google 帳號，之後換了帳號（例如刪除後重建）就登入不了。確定是本人再重設。" />
                             <Button x:Name="SignOutAllButton" Click="OnSignOutAll" Content="登出所有裝置" Margin="8,0,0,0" />
                             <Button x:Name="DisableButton" Click="OnToggleDisabled" Content="停用帳號" Margin="8,0,0,0" />
                         </StackPanel>

@@ -17,7 +17,9 @@
 
 一個 WPF（.NET 10）寫的 Windows App。它不碰雲端資料夾的檔案、不碰服務的資料庫，所有動作都經過服務的「管理入口」：服務只聽 127.0.0.1，管理入口的權杖是阿舍雲管理每次啟動服務時才產生的隨機字串。平常它縮在右下角的通知區域；關掉視窗只是縮回去，雲端照常在線上，要停掉雲端得從右下角圖示的選單選「結束」。
 
-頁面：總覽、檔案、分享、人員、公開連結、程式、清醒時段、垃圾桶、紀錄、設定、檢查；第一次啟動、還沒選雲端資料夾時先顯示「選雲端資料夾」；如果是資料庫被清空、但設定資料夾裡有服務存的備份，這一頁會多一張「找到之前的設定」，可以一鍵從備份還原（細節見服務的 README）。
+頁面：總覽、檔案、分享、人員、公開連結、程式、清醒時段、垃圾桶、紀錄、設定、檢查；第一次啟動、還沒選雲端資料夾時先顯示「選雲端資料夾」；如果是資料庫被清空、但設定資料夾裡有服務存的備份，這一頁會多一張「找到之前的設定」，可以一鍵從備份還原；這時按「開始」（不還原）會先問一次，預設是取消（細節見服務的 README）。
+
+「公開連結」頁與「檔案」頁建立連結時可以選權限：檢視，或（只限資料夾）編輯，編輯時一定要填資料夾的上限（0.01–1000 GB，預設 1 GB），清單的「權限」欄顯示已用與上限；建好之後可以按「改權限…」改。
 
 ### 系統架構
 
@@ -66,6 +68,10 @@ WPF 沒有內建右下角圖示，照微軟文件的做法借用 Windows Forms �
 ### 檔案頁：經過服務，分享與垃圾桶才會跟著動
 
 檔案就在這台電腦上，所以不需要上傳下載的介面：開檔用預設程式，大量整理就「在檔案總管開啟」。改名、移動、刪除、建資料夾則經過服務做，被刪掉的進阿舍雲的垃圾桶，指到它的分享與連結也會跟著更新。從檔案總管拖檔案或資料夾進來時，先算總大小、對照空間上限，同名的項目跳過並列出來，不會默默蓋掉。每一頁載入資料時，只採用最後一次要求的回應：快速切換資料夾時，慢的回應不會蓋掉後來打開的位置。
+
+雲端資料夾裡的檔案可能是別人放的（被分享的人、可以編輯的連結），而且沒有「從網路下載」的標記。所以打開就會執行、或是捷徑的檔案（`.exe`、`.bat`、`.ps1`、`.lnk`、`.url` 這類，清單跟服務擋別人上傳的那一份相同，在 `RiskyFiles.cs`）按「開啟」時不直接打開，改成在檔案總管裡選好它，讓你確認是自己放的再從那裡打開。
+
+其他幾個會先問的地方：新增程式時，它的資料夾裡已經有東西（例如刪掉的程式留下的檔案，新的程式全部讀得到）或跟別的程式的資料夾重疊；重新啟用因為項目不見了、被換掉而停用的公開連結（會指到那個位置上現在的項目，預設按鈕是取消）；人員頁的「重設 Google 帳號」（同一個地址第一次登入時記下的 Google 帳號，換了就登入不了，確定是本人才重設）。公開連結的網址在別台電腦還原備份後解不開時，「複製連結」不能按，滑鼠移上去有說明。
 
 ### 單一實例、隨登入啟動、`--exit`
 
@@ -132,7 +138,7 @@ arthur-drive-manager/
 │  │  ├─ HostHome.cs            設定資料夾與 runtime.json
 │  │  ├─ FolderUpload.cs        從檔案總管拖進來的檔案與資料夾
 │  │  ├─ Autostart.cs           隨登入啟動（Run 機碼）
-│  │  └─ Display.cs、Formatting.cs、Inputs.cs  顯示文字、大小與時間格式、輸入檢查
+│  │  └─ Display.cs、Formatting.cs、Inputs.cs、RiskyFiles.cs  顯示文字、大小與時間格式、輸入檢查、打開就會執行的檔案類型
 │  └─ ArthurDriveManager/       畫面
 │     ├─ App.xaml(.cs)          啟動、單一實例、右下角、結束、沒預期到的錯誤
 │     ├─ MainWindow.xaml(.cs)   左邊的頁面清單
@@ -274,7 +280,9 @@ The two parts are deliberately separate; don't read them interleaved. The report
 
 A Windows app written in WPF (.NET 10). It never touches the files in the cloud folder or the service's database: everything goes through the service's admin entrance. The service listens on 127.0.0.1 only, and the admin entrance's token is a random string the manager generates every time it starts the service. Normally the manager sits in the notification area; closing the window only hides it there and the cloud stays online. To take the cloud offline, choose "結束" (Exit) from the tray icon's menu.
 
-Pages: Overview, Files, Shares, People, Public links, Programs, Awake schedule, Trash, Activity log, Settings, Checks; on the first start, before a cloud folder is chosen, a "choose the cloud folder" page comes first; if the database was wiped but the settings folder holds backups saved by the service, that page also shows 「找到之前的設定」 (previous settings found) with a one-click restore from backup (details in the service's README).
+Pages: Overview, Files, Shares, People, Public links, Programs, Awake schedule, Trash, Activity log, Settings, Checks; on the first start, before a cloud folder is chosen, a "choose the cloud folder" page comes first; if the database was wiped but the settings folder holds backups saved by the service, that page also shows 「找到之前的設定」 (previous settings found) with a one-click restore from backup; pressing Start (not restoring) then asks first, with Cancel as the default (details in the service's README).
+
+When creating a link on the "公開連結" (Public links) or "檔案" (Files) page you choose its permission: view, or (folders only) edit, which requires a folder limit (0.01–1000 GB, 1 GB by default); the "權限" (Permission) column shows usage and the limit, and "改權限…" (change permission) changes it later.
 
 ### System Architecture
 
@@ -323,6 +331,10 @@ The admin entrance listens on 127.0.0.1 only, on a port the system picks (differ
 ### The Files page: going through the service keeps shares and the trash in step
 
 The files are on this very PC, so there is no upload or download UI: files open in their default program, and bulk reorganizing is "Open in Explorer". Renaming, moving, deleting and creating folders go through the service, so deleted items land in the arthur-drive trash and the shares and links pointing at them are updated. Files or folders dragged in from Explorer are measured first and checked against the quota; items whose names are already taken are skipped and listed, never silently overwritten. Every page uses only the response to its latest request, so a slow response cannot replace a folder you opened after it.
+
+Files in the cloud folder may have been put there by others (people you share with, editable links) and carry no "downloaded from the internet" mark. So for files that run when opened, or are shortcuts (`.exe`, `.bat`, `.ps1`, `.lnk`, `.url` and the like; the same list the service uses to refuse others' uploads, in `RiskyFiles.cs`), "Open" doesn't open them but selects them in File Explorer, so you can make sure you put them there yourself before opening them from there.
+
+Other places that ask first: adding a program whose folder already has items (for example files left by a deleted program, which the new one could all read) or overlaps another program's folder; re-enabling a public link that was disabled because its item went missing or was replaced (it will point at whatever is at that location now; Cancel is the default); 「重設 Google 帳號」 (reset Google account) on the People page (the Google account recorded at an address's first sign-in; a different account cannot sign in, so reset only when sure it is the same person). When a public link's address cannot be decrypted after restoring a backup on another PC, 「複製連結」 (copy link) is disabled, with an explanation on hover.
 
 ### Single instance, starting at sign-in, `--exit`
 
@@ -389,7 +401,7 @@ arthur-drive-manager/
 │  │  ├─ HostHome.cs            the settings folder and runtime.json
 │  │  ├─ FolderUpload.cs        files and folders dragged in from Explorer
 │  │  ├─ Autostart.cs           starting at sign-in (Run key)
-│  │  └─ Display.cs, Formatting.cs, Inputs.cs  display text, size and time formats, input checks
+│  │  └─ Display.cs, Formatting.cs, Inputs.cs, RiskyFiles.cs  display text, size and time formats, input checks, file types that run when opened
 │  └─ ArthurDriveManager/       the UI
 │     ├─ App.xaml(.cs)          start-up, single instance, tray, exit, unexpected errors
 │     ├─ MainWindow.xaml(.cs)   the page list on the left

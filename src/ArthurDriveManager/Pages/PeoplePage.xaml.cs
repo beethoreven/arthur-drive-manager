@@ -39,6 +39,7 @@ public partial class PeoplePage : PageBase
         DisableButton.Content = person.Disabled ? "啟用帳號" : "停用帳號";
         DisableButton.Style = (Style)FindResource(person.Disabled ? "BaseButton" : "DangerButton");
         SignOutAllButton.IsEnabled = person.Sessions.Count > 0;
+        ResetIdentityButton.IsEnabled = person.IdentityBound;
         OwnerNote.Visibility = person.Owner ? Visibility.Visible : Visibility.Collapsed;
         ShareList.ItemsSource = person.Shares;
         NoShares.Visibility = !person.Owner && person.Shares.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -69,6 +70,20 @@ public partial class PeoplePage : PageBase
             return;
         }
         if (await RunAsync(() => Admin.SignOutEverywhereAsync(person.Email))) await RefreshAsync();
+    }
+
+    private async void OnResetIdentity(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { IdentityBound: true } person) return;
+        if (!Ui.ConfirmDanger(
+                this,
+                $"重設 {person.Email} 的 Google 帳號？\n\n阿舍雲記得這個地址第一次登入時是哪一個 Google 帳號，換了帳號就登入不了" +
+                "（同一個地址可能換了人：帳號刪除後被別人重建、公司網域換手）。重設之後，下一個用這個地址登入的帳號會繼承這個人的分享。" +
+                "\n\n先跟本人確認過再重設。"))
+        {
+            return;
+        }
+        if (await RunAsync(() => Admin.ResetIdentityAsync(person.Email))) await RefreshAsync();
     }
 
     private async void OnSignOutOne(object sender, RoutedEventArgs e)

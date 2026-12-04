@@ -107,6 +107,9 @@ public sealed class AdminClient : IDisposable
     public Task<AppList> AppsAsync(CancellationToken ct = default) =>
         SendAsync<AppList>(HttpMethod.Get, "/admin/v1/apps", ct: ct);
 
+    public Task<AppRootCheck> CheckAppRootAsync(string name, string? root, CancellationToken ct = default) =>
+        SendAsync<AppRootCheck>(HttpMethod.Get, "/admin/v1/apps/check" + Query(("name", name), ("root", root)), ct: ct);
+
     public Task<AppWithKey> AddAppAsync(string name, string? root, CancellationToken ct = default) =>
         SendAsync<AppWithKey>(HttpMethod.Post, "/admin/v1/apps", new { name, root }, ct: ct);
 
@@ -205,6 +208,10 @@ public sealed class AdminClient : IDisposable
     public Task<JsonElement> SignOutEverywhereAsync(string email, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Delete, $"/admin/v1/people/{Segment(email)}/sessions", ct: ct);
 
+    /// <summary>忘掉這個地址第一次登入時記下的 Google 帳號（同一個人換了帳號時用），並登出它所有的裝置。</summary>
+    public Task<JsonElement> ResetIdentityAsync(string email, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Delete, $"/admin/v1/people/{Segment(email)}/identity", ct: ct);
+
     public Task<JsonElement> SignOutAsync(int sessionId, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Delete, $"/admin/v1/sessions/{sessionId}", ct: ct);
 
@@ -212,8 +219,17 @@ public sealed class AdminClient : IDisposable
         SendAsync<LinkList>(HttpMethod.Get, "/admin/v1/links", ct: ct);
 
     /// <summary>建立公開連結。days 是幾天後到期；null 代表不會到期。</summary>
-    public Task<LinkResult> AddLinkAsync(string path, int? days, CancellationToken ct = default) =>
-        SendAsync<LinkResult>(HttpMethod.Post, "/admin/v1/links", new { path, expires_days = days }, ct: ct);
+    /// <summary>role 是 viewer 或 editor；editor 只給資料夾，而且一定要有 quotaBytes（資料夾的上限）。</summary>
+    public Task<LinkResult> AddLinkAsync(
+        string path, int? days, string role = "viewer", long? quotaBytes = null, CancellationToken ct = default) =>
+        SendAsync<LinkResult>(
+            HttpMethod.Post, "/admin/v1/links",
+            new { path, expires_days = days, role, quota_bytes = role == "editor" ? quotaBytes : null }, ct: ct);
+
+    public Task<LinkResult> SetLinkPermissionAsync(int id, string role, long? quotaBytes, CancellationToken ct = default) =>
+        SendAsync<LinkResult>(
+            HttpMethod.Patch, $"/admin/v1/links/{id}",
+            new { role, quota_bytes = role == "editor" ? quotaBytes : null }, ct: ct);
 
     public Task<LinkResult> SetLinkEnabledAsync(int id, bool enabled, CancellationToken ct = default) =>
         SendAsync<LinkResult>(HttpMethod.Post, $"/admin/v1/links/{id}/{(enabled ? "enable" : "disable")}", ct: ct);

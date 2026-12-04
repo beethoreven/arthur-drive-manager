@@ -64,6 +64,10 @@ public partial class SetupPage : PageBase
             Ui.ShowError(this, "請填完整的資料夾位置，例如 D:\\ArthurDrive");
             return;
         }
+        // 資料庫被清空後按了「開始」而不是「還原」，備份裡的程式、分享、連結就不會回來（備份本身會留著）。
+        if (_backup is not null && !Ui.ConfirmDanger(this,
+                "有一份備份可以還原（上面那一張卡片）。不還原、從頭開始的話，程式、分享、公開連結都要重新設定。\n\n確定不還原，從頭開始？"))
+            return;
         StatusText.Text = "設定中…";
         var done = await RunAsync(() => Admin.SetupAsync(folder));
         StatusText.Text = "";

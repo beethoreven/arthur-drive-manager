@@ -172,6 +172,13 @@ public partial class FilesPage : PageBase
         }
         var local = LocalPathOf(entry);
         if (local is null) return;
+        if (RiskyFiles.IsRisky(local))
+        {
+            // 雲端資料夾裡的檔案可能是別人放的：打開就會執行的類型不直接打開，交給你在檔案總管裡決定。
+            Ui.ShowInFolder(local);
+            Ui.ShowInfo(this, $"「{entry.Name}」打開就會執行（或是捷徑），已經在檔案總管裡選好它；確定是你自己放的再從那裡打開。");
+            return;
+        }
         try
         {
             Ui.OpenFile(local);
@@ -249,16 +256,12 @@ public partial class FilesPage : PageBase
     private async void OnLink(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } entry || _upload is not null) return;
-        var answer = LinkDialog.AskNew(this, CloudPathOf(entry));
+        var answer = LinkDialog.AskNew(this, CloudPathOf(entry), isFile: entry.Type != "dir");
         if (answer is null) return;
         LinkResult? result = null;
-        if (!await RunAsync(async () => result = await Admin.AddLinkAsync(answer.Path, answer.Days))) return;
+        if (!await RunAsync(async () => result = await Admin.AddLinkAsync(answer.Path, answer.Days, answer.Role, answer.QuotaBytes))) return;
         await LoadAsync(_path, entry.Name);
-        var link = result!.Link;
-        Sharing.OfferCopy(
-            this, link.Url,
-            $"已經建立 /{link.Path} 的公開連結（{(link.ExpiresAt is null ? "不會到期" : $"{link.ExpiresText} 到期")}）。",
-            "拿到這個網址的人不用登入，就能看與下載：");
+        Sharing.OfferLinkCopy(this, result!.Link);
     }
 
     // ------------------------------------------------------------ 上傳

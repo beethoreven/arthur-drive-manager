@@ -7,11 +7,30 @@
     <StackPanel Margin="24,20,24,16">
         <TextBlock x:Name="Heading" Text="建立公開連結" Style="{StaticResource CardTitle}" FontSize="17" />
         <TextBlock x:Name="Explain" Style="{StaticResource Secondary}" Margin="0,0,0,12"
-                   Text="拿到連結的人不用登入就能看與下載（不能上傳、刪除）。連結裡的隨機碼猜不到，但轉傳出去的連結誰拿到都能用：不要用在私密的東西上。" />
+                   Text="拿到連結的人不用登入。連結裡的隨機碼猜不到，但轉傳出去的連結誰拿到都能用：不要用在私密的東西上。" />
         <StackPanel x:Name="PathPanel">
             <TextBlock Style="{StaticResource Label}" Text="檔案或資料夾（雲端資料夾裡的位置）" />
             <TextBox x:Name="PathBox" Margin="0,0,0,14" />
         </StackPanel>
+        <StackPanel x:Name="PermissionPanel" Margin="0,0,0,14">
+            <TextBlock Style="{StaticResource Label}" Text="權限" />
+            <RadioButton x:Name="ViewRole" GroupName="Role" IsChecked="True" Checked="OnRoleChanged">
+                <TextBlock><Run Text="檢視" FontWeight="SemiBold" /><Run Text="：看清單、預覽、下載" /></TextBlock>
+            </RadioButton>
+            <RadioButton x:Name="EditRole" GroupName="Role" Checked="OnRoleChanged">
+                <TextBlock><Run Text="編輯" FontWeight="SemiBold" /><Run Text="：再加上傳、覆蓋、刪除（只限資料夾）" /></TextBlock>
+            </RadioButton>
+            <StackPanel x:Name="QuotaPanel" Margin="24,6,0,0" IsEnabled="False">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="這個資料夾最多放" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox x:Name="QuotaBox" Width="72" Text="1" />
+                    <TextBlock Text="GB（0.01–1000）" Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Text="誰拿到連結都能放東西進來，所以一定要有上限。資料夾裡的檔案，加上從這裡刪掉、蓋掉而還在垃圾桶的，都算在內；滿了就不能再上傳，清掉垃圾桶就空出來。被刪掉的檔案 30 天內可以從垃圾桶救回。" />
+            </StackPanel>
+        </StackPanel>
+        <StackPanel x:Name="ExpiryPanel">
         <TextBlock Style="{StaticResource Label}" Text="多久之後失效" />
         <WrapPanel>
             <RadioButton x:Name="Days7" GroupName="Expiry" Content="7 天" />
@@ -23,6 +42,7 @@
             <RadioButton x:Name="Custom" GroupName="Expiry" Content="自訂：" Margin="0,4,4,4" />
             <TextBox x:Name="CustomDays" Width="72" GotKeyboardFocus="OnCustomFocus" />
             <TextBlock Text="天（1–3650）" Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="8,0,0,0" />
+        </StackPanel>
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
             <Button x:Name="OkButton" Content="建立" Style="{StaticResource AccentButton}" IsDefault="True" Click="OnOk" MinWidth="88" />

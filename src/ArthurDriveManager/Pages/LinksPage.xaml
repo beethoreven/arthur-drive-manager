@@ -14,7 +14,7 @@
         <StackPanel Grid.Row="0">
             <TextBlock Style="{StaticResource PageTitle}" Text="公開連結" />
             <TextBlock Style="{StaticResource PageSubtitle}"
-                       Text="有連結就能看：拿到網址的人不用登入，就能看與下載那個項目（不能上傳或刪除）。網址裡有猜不到的隨機碼；可以設到期日，也可以隨時停用。" />
+                       Text="拿到網址的人不用登入。預設只能看與下載；資料夾的連結可以設成「編輯」，再加上傳、覆蓋、刪除，這時一定要設資料夾的上限。網址裡有猜不到的隨機碼；可以設到期日，也可以隨時停用。" />
         </StackPanel>
 
         <Border Grid.Row="1" x:Name="NoWebBar" Style="{StaticResource WarningBar}" Margin="0,14,0,0" Visibility="Collapsed">
@@ -31,6 +31,7 @@
                 <Button x:Name="CopyButton" Click="OnCopy" Content="複製連結" />
                 <Button x:Name="ToggleButton" Click="OnToggle" Content="停用" />
                 <Button x:Name="ExpiryButton" Click="OnExpiry" Content="改期限…" />
+                <Button x:Name="PermissionButton" Click="OnPermission" Content="改權限…" />
                 <Button x:Name="RemoveButton" Click="OnRemove" Content="刪除" Style="{StaticResource DangerButton}" />
             </WrapPanel>
         </StackPanel>
@@ -58,6 +59,13 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="權限" Width="2*" SortMemberPath="Role">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding PermissionText}" ToolTip="{Binding PermissionText}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

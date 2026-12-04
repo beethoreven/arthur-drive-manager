@@ -20,4 +20,14 @@ internal static class Sharing
             Ui.Copy(owner, url);
         }
     }
+
+    /// <summary>剛建好公開連結：說清楚拿到網址的人能做什麼，再問要不要複製。</summary>
+    public static void OfferLinkCopy(DependencyObject owner, Core.LinkInfo link)
+    {
+        var expiry = link.ExpiresAt is null ? "不會到期" : $"{link.ExpiresText} 到期";
+        var lead = link.Editable
+            ? $"拿到這個網址的人不用登入，就能看、下載、上傳、刪除（資料夾最多放 {Core.Formatting.Bytes(link.QuotaBytes ?? 0)}）："
+            : "拿到這個網址的人不用登入，就能看與下載：";
+        OfferCopy(owner, link.Url, $"已經建立 {link.PathText} 的公開連結（{expiry}）。", lead);
+    }
 }
