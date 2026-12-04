@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 不碰畫面的部分：管理入口的用戶端、看顧服務、格式與規則。單元測試只測這一層。 -->
+  <PropertyGroup>
+    <TargetFramework>$(ManagerTargetFramework)</TargetFramework>
+    <RootNamespace>ArthurDriveManager.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ArthurDriveManager.Core.Tests" />
+  </ItemGroup>
+
+</Project>

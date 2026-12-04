@@ -1,0 +1,139 @@
+<local:PageBase x:Class="ArthurDriveManager.Pages.SettingsPage"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:local="clr-namespace:ArthurDriveManager.Pages">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" Style="{StaticResource PageScroll}">
+            <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+                <TextBlock Style="{StaticResource PageTitle}" Text="設定" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="改好按最下面的「儲存」。寫著「重新啟動服務後生效」的，服務重新啟動之後才會用新的值。" />
+
+                <Border x:Name="RestartBar" Style="{StaticResource WarningBar}" Margin="0,16,0,0" Visibility="Collapsed">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="重新啟動服務" Click="OnRestart" Margin="12,0,0,0" />
+                        <TextBlock x:Name="RestartText" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <!-- 雲端資料夾 -->
+                <Border Style="{StaticResource Card}" Margin="0,16,0,12">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="雲端資料夾" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="選擇…" Click="OnBrowse" Margin="8,0,0,0" />
+                            <TextBox x:Name="DataRootBox" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Secondary}" Margin="0,6,0,0"
+                                   Text="重新啟動服務後生效。換資料夾不會搬動任何檔案：要沿用舊的內容，先自己用檔案總管搬過去。" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 空間與上限：欄位由服務給的範圍產生 -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="空間與上限" />
+                        <Grid x:Name="LimitsGrid">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                        <TextBlock Style="{StaticResource Secondary}" Margin="0,6,0,0"
+                                   Text="空間上限算的是整個雲端資料夾，包括垃圾桶。直接用檔案總管放進來的檔案擋不住，超過上限只會在總覽標出來；經過阿舍雲的上傳（網頁、程式）才會被拒絕。不會為了騰出空間自動刪任何東西。" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 網頁與 Google 登入 -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="網頁與 Google 登入" />
+                        <CheckBox x:Name="PublicBox" Content="開啟公開入口（網頁、分享、公開連結）" />
+                        <TextBlock Style="{StaticResource Secondary}" Margin="24,0,0,12"
+                                   Text="關掉時網頁、分享、公開連結，以及從網際網路連的程式全部暫停，設定都保留。走私人入口的程式不受影響。" />
+
+                        <TextBlock Style="{StaticResource Label}" Text="你的 Google 帳號" />
+                        <TextBox x:Name="OwnerBox" />
+                        <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,12"
+                                   Text="用這個帳號登入網頁，看得到、改得到全部的檔案。" />
+
+                        <TextBlock Style="{StaticResource Label}" Text="Google 用戶端 ID" />
+                        <TextBox x:Name="ClientIdBox" />
+                        <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,12"
+                                   Text="在 Google Cloud 建立的「網頁應用程式」OAuth 用戶端，結尾是 .apps.googleusercontent.com。" />
+
+                        <TextBlock Style="{StaticResource Label}" Text="網頁的網址" />
+                        <TextBox x:Name="WebUrlBox" />
+                        <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,12"
+                                   Text="放在 GitHub Pages 上的阿舍雲網頁，例如 https://帳號.github.io/arthur-drive-web/。分享與公開連結的網址用它組成，它的來源也自動允許連進公開入口。" />
+
+                        <TextBlock Style="{StaticResource Label}" Text="另外允許的網頁來源" />
+                        <TextBox x:Name="OriginsBox" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="64"
+                                 VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
+                        <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,0"
+                                   Text="一行一個，例如本機測試用的 http://localhost:8000。上面那個網頁的網址不用再填。" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 埠號 -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="埠號" />
+                        <Grid x:Name="PortsGrid">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                        <TextBlock Style="{StaticResource Secondary}" Margin="0,6,0,0"
+                                   Text="重新啟動服務後生效。服務只在這台電腦的 127.0.0.1 上聽這兩個埠，再由 Tailscale 把外面的連線轉進來；改了埠號，Tailscale 的轉送也要跟著改（「檢查」頁會列出指令）。" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 阿舍雲管理本身 -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="阿舍雲管理" />
+                        <CheckBox x:Name="AutostartBox" Content="登入 Windows 時自動啟動（縮在右下角）" Click="OnAutostart" />
+                        <TextBlock Style="{StaticResource Secondary}" Margin="24,0,0,0"
+                                   Text="這一項勾了就生效，不用按儲存。沒有自動啟動的話，要自己打開阿舍雲管理，雲端才會上線。" />
+                        <Border x:Name="AutostartWarning" Style="{StaticResource WarningBar}" Margin="24,8,0,0" Visibility="Collapsed">
+                            <TextBlock x:Name="AutostartWarningText" Style="{StaticResource Body}" />
+                        </Border>
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Style="{StaticResource Secondary}" Text="設定與紀錄" Margin="0,2,16,2" />
+                            <Button Grid.Row="0" Grid.Column="1" x:Name="HomeLink" Style="{StaticResource LinkButton}" Click="OnOpenHome"
+                                    Margin="0,2" HorizontalAlignment="Left" ToolTip="服務的設定、資料庫、紀錄放在這裡（不在雲端資料夾裡）" />
+                            <TextBlock Grid.Row="1" Style="{StaticResource Secondary}" Text="版本" Margin="0,2,16,2" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="VersionText" Style="{StaticResource Body}" Margin="0,2" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 儲存 -->
+        <Border Grid.Row="1" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,4,0,0">
+            <DockPanel>
+                <Button x:Name="SaveButton" Style="{StaticResource AccentButton}" Content="儲存" Click="OnSave" Margin="0,0,8,0" />
+                <Button x:Name="RevertButton" Content="還原" Click="OnRevert" Margin="0,0,16,0" ToolTip="放棄還沒儲存的修改" />
+                <TextBlock x:Name="SaveText" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</local:PageBase>

@@ -1,0 +1,32 @@
+<Window x:Class="ArthurDriveManager.Dialogs.LinkDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="公開連結" Width="500" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="White" FontFamily="{StaticResource UiFont}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <StackPanel Margin="24,20,24,16">
+        <TextBlock x:Name="Heading" Text="建立公開連結" Style="{StaticResource CardTitle}" FontSize="17" />
+        <TextBlock x:Name="Explain" Style="{StaticResource Secondary}" Margin="0,0,0,12"
+                   Text="拿到連結的人不用登入就能看與下載（不能上傳、刪除）。連結裡的隨機碼猜不到，但轉傳出去的連結誰拿到都能用：不要用在私密的東西上。" />
+        <StackPanel x:Name="PathPanel">
+            <TextBlock Style="{StaticResource Label}" Text="檔案或資料夾（雲端資料夾裡的位置）" />
+            <TextBox x:Name="PathBox" Margin="0,0,0,14" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource Label}" Text="多久之後失效" />
+        <WrapPanel>
+            <RadioButton x:Name="Days7" GroupName="Expiry" Content="7 天" />
+            <RadioButton x:Name="Days30" GroupName="Expiry" Content="30 天" IsChecked="True" />
+            <RadioButton x:Name="Days90" GroupName="Expiry" Content="90 天" />
+            <RadioButton x:Name="Never" GroupName="Expiry" Content="不會失效" />
+        </WrapPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+            <RadioButton x:Name="Custom" GroupName="Expiry" Content="自訂：" Margin="0,4,4,4" />
+            <TextBox x:Name="CustomDays" Width="72" GotKeyboardFocus="OnCustomFocus" />
+            <TextBlock Text="天（1–3650）" Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="8,0,0,0" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="OkButton" Content="建立" Style="{StaticResource AccentButton}" IsDefault="True" Click="OnOk" MinWidth="88" />
+            <Button Content="取消" IsCancel="True" MinWidth="88" Margin="0,0,0,8" />
+        </StackPanel>
+    </StackPanel>
+</Window>

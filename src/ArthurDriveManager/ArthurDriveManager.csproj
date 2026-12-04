@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(ManagerTargetFramework)</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- 只為了右下角的通知區域圖示（NotifyIcon）：WPF 沒有內建，官方做法是借用 Windows Forms 的。 -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>ArthurDriveManager</AssemblyName>
+    <!-- 檔案描述：工作管理員的「處理程序」頁顯示的名稱，不設的話會顯示組件名稱 ArthurDriveManager。 -->
+    <AssemblyTitle>阿舍雲管理</AssemblyTitle>
+    <RootNamespace>ArthurDriveManager</RootNamespace>
+    <ApplicationIcon>..\..\packaging\AppIcon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!--
+      WFO0003（用 .NET 8 建置時代碼是 WFAC010）建議把 DPI 設定從 app.manifest 改到 ApplicationHighDpiMode：
+      那是給 Windows Forms 程式的。這是 WPF 程式（Windows Forms 只借用右下角圖示），
+      WPF 的 DPI 設定照 WPF 的做法寫在 app.manifest。
+    -->
+    <NoWarn>$(NoWarn);WFO0003;WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Windows Forms 的命名空間跟 WPF 有一堆同名的類別（Application、MessageBox…），不要全域匯入。 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ArthurDriveManager.Core\ArthurDriveManager.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\packaging\AppIcon.ico" Link="AppIcon.ico" />
+  </ItemGroup>
+
+</Project>

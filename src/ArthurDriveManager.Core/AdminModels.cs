@@ -1,0 +1,266 @@
+using System.Text.Json;
+
+namespace ArthurDriveManager.Core;
+
+// 管理入口（/admin/v1）回傳的資料。欄位名稱照服務的 JSON（snake_case，見 AdminClient.Json）。
+// 後面接的唯讀屬性（…Text）是給畫面顯示的，序列化時用不到。
+
+public sealed record Ping(string Service, string Version, string State, int Pid);
+
+public sealed record Ports(int? Admin, int? Private, int? Public);
+
+public sealed record TimeWindow(string Start, string End)
+{
+    public string Text => $"{Start}–{End}";
+}
+
+public sealed record AwakeReport(
+    List<TimeWindow> Windows,
+    DateTimeOffset? KeepAwakeUntil,
+    DateTimeOffset? SkipUntil,
+    bool Hold,
+    List<string> Reasons,
+    DateTimeOffset? CurrentWindowEnd,
+    DateTimeOffset? NextWake,
+    bool Managed,
+    bool? WakeSupported,
+    int? Transfers)
+{
+    public string HoldText => Hold
+        ? $"撐住不睡（{string.Join("、", Reasons.Select(Display.AwakeReason))}）"
+        : "放手，電腦照平常的設定睡眠";
+}
+
+public sealed record UsageReport(
+    long Used,
+    long Reserved,
+    long Quota,
+    int QuotaGb,
+    bool OverQuota,
+    DateTimeOffset? ScannedAt,
+    long DiskFree,
+    long MinFree,
+    int? TrashCount,
+    long? TrashSize)
+{
+    public double Fraction => Quota <= 0 ? 0 : Math.Min(1.0, (double)Used / Quota);
+    public string Text => $"{Formatting.Bytes(Used)} / {QuotaGb} GB";
+}
+
+public sealed record PublicInfo(bool Enabled, bool GoogleClientId, string? OwnerEmail, string? WebUrl);
+
+public sealed record EventItem(long Id, DateTimeOffset At, string Actor, string Action, string? Path, Dictionary<string, JsonElement>? Detail)
+{
+    public string AtText => Formatting.LocalTime(At);
+    public string ActorText => Display.Actor(Actor);
+    public string ActionText => Display.EventAction(Action);
+    public string DetailText => Display.EventDetail(Detail);
+}
+
+public sealed record CheckItem(string Name, bool? Ok, string Detail, string? Fix)
+{
+    public string Mark => Ok switch { true => "✓", false => "✗", null => "!" };
+}
+
+public sealed record CheckResult(DateTimeOffset CheckedAt, List<CheckItem> Items)
+{
+    /// <summary>「1 項要處理，2 項要留意」或「5 項全部通過」。總覽與檢查頁用同一個說法。</summary>
+    public string Verdict
+    {
+        get
+        {
+            var failed = Items.Count(item => item.Ok == false);
+            var notes = Items.Count(item => item.Ok is null);
+            if (failed == 0 && notes == 0) return $"{Items.Count} 項全部通過";
+            var parts = new List<string>();
+            if (failed > 0) parts.Add($"{failed} 項要處理");
+            if (notes > 0) parts.Add($"{notes} 項要留意");
+            return string.Join("，", parts);
+        }
+    }
+}
+
+public sealed record Counts(int Apps, int AppsEnabled, int? Shares, int? SharesDisabled, int? Links, int? People);
+
+public sealed record Overview(
+    string Service,
+    string Version,
+    int Protocol,
+    string State,
+    string? SetupProblem,
+    int Pid,
+    DateTimeOffset? StartedAt,
+    string Home,
+    string? DataRoot,
+    Ports Ports,
+    AwakeReport Awake,
+    PublicInfo Public,
+    List<EventItem> RecentEvents,
+    CheckResult? LastChecks,
+    Counts Counts,
+    UsageReport? Usage,
+    List<BackupCandidate>? RestoreCandidates = null);
+
+/// <summary>資料庫被清空時可以拿來還原的備份（服務列的，新的在前）。</summary>
+public sealed record BackupCandidate(string Name, DateTimeOffset TakenAt, string DataRoot, int Apps, int Shares, int Links);
+
+public sealed record SetupResult(string State, string? DataRoot, Ports Ports);
+
+// ---------------------------------------------------------------- 設定
+
+public sealed record SettingLimit(int Min, int Max, int Default, string Label);
+
+public sealed record SettingsReport(
+    Dictionary<string, JsonElement> Values,
+    Dictionary<string, SettingLimit> Limits,
+    List<string> RestartSettings);
+
+public sealed record SettingsChange(List<string> Changed, List<string> RestartRequired, List<string> Notes);
+
+// ---------------------------------------------------------------- 程式
+
+public sealed record AppInfo(
+    string Name,
+    string Root,
+    string KeyHint,
+    DateTimeOffset CreatedAt,
+    bool Enabled,
+    DateTimeOffset? DisabledAt,
+    DateTimeOffset? LastSeenAt,
+    string? LastClient,
+    bool Public = false,
+    DateTimeOffset? PublicAt = null)
+{
+    public string StatusText => Enabled ? "使用中" : "已停用";
+    /// <summary>能不能從網際網路（公開入口）連；不允許的只能走私人入口（Tailscale）。</summary>
+    public string PublicText => Public ? "允許" : "不允許";
+    public string RootText => "/" + Root;
+    public string LastSeenText => Formatting.LocalTime(LastSeenAt, "還沒連線過");
+    public string KeyText => $"{KeyHint}…";
+}
+
+public sealed record AppList(List<AppInfo> Apps);
+
+public sealed record AppWithKey(AppInfo App, string? Key);
+
+// ---------------------------------------------------------------- 檔案
+
+public sealed record FileEntry(string Name, string Type, DateTimeOffset? Mtime, long? Size, int Shares, int Links)
+{
+    public bool IsDir => Type == "dir";
+    public string SizeText => IsDir ? "" : Formatting.Bytes(Size ?? 0);
+    public string MtimeText => Formatting.LocalTime(Mtime);
+    /// <summary>
+    /// Segoe MDL2 Assets 的圖示：橫的資料夾（F12B）、摺角的文件（E7C3）。
+    /// 不用 E8B7：它在 Windows 10 是直立的資料夾，看起來像手機。
+    /// </summary>
+    public string Glyph => IsDir ? "\uF12B" : "\uE7C3";
+    public string SharingText => Display.SharingBadge(Shares, Links);
+}
+
+public sealed record FolderListing(
+    string Type,
+    string Path,
+    string LocalPath,
+    int Shares,
+    int Links,
+    List<FileEntry>? Entries,
+    long? Size,
+    DateTimeOffset? Mtime);
+
+public sealed record UploadResult(string Path, long Size, string Sha256, DateTimeOffset? Mtime, string State);
+
+public sealed record DeleteResult(string Path, string Kind, long Size, string TrashId);
+
+// ---------------------------------------------------------------- 分享、人員、公開連結
+
+public sealed record ShareInfo(
+    int Id,
+    string Path,
+    string Name,
+    string Kind,
+    string Email,
+    string Role,
+    DateTimeOffset CreatedAt,
+    bool Active,
+    DateTimeOffset? DisabledAt,
+    string? DisabledReason,
+    string? DisabledReasonText,
+    string? Url)
+{
+    public string RoleText => Display.Role(Role);
+    public string StatusText => Active ? "使用中" : $"已停用：{DisabledReasonText ?? DisabledReason}";
+    public string PathText => "/" + Path;
+    public string CreatedText => Formatting.LocalTime(CreatedAt);
+}
+
+public sealed record ShareList(List<ShareInfo> Shares, string? WebUrl);
+
+public sealed record ShareResult(ShareInfo Share);
+
+public sealed record SessionInfo(int Id, string Email, DateTimeOffset CreatedAt, DateTimeOffset LastUsedAt, string? Client)
+{
+    public string ClientText => Display.Client(Client);
+    public string LastUsedText => Formatting.LocalTime(LastUsedAt);
+}
+
+public sealed record PersonInfo(
+    string Email,
+    string? Name,
+    bool Owner,
+    bool Disabled,
+    DateTimeOffset? LastLoginAt,
+    List<ShareInfo> Shares,
+    List<SessionInfo> Sessions)
+{
+    public string Who => Owner ? $"{Email}（擁有者）" : Email;
+    public string StatusText => Disabled ? "已停用" : Owner ? "全部檔案" : $"{Shares.Count(s => s.Active)} 筆分享";
+    public string LastLoginText => Formatting.LocalTime(LastLoginAt, "還沒登入過");
+    public string SessionsText => Sessions.Count == 0 ? "沒有" : $"{Sessions.Count} 個裝置";
+}
+
+public sealed record PeopleList(List<PersonInfo> People);
+
+public sealed record LinkInfo(
+    int Id,
+    string Code,
+    string Path,
+    string Name,
+    string Kind,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ExpiresAt,
+    bool Expired,
+    bool Active,
+    DateTimeOffset? DisabledAt,
+    string? DisabledReason,
+    string? DisabledReasonText,
+    DateTimeOffset? LastOpenedAt,
+    string? Url)
+{
+    public string PathText => "/" + Path;
+    public string ExpiresText => ExpiresAt is null ? "不會到期" : Formatting.LocalTime(ExpiresAt);
+    public string LastOpenedText => Formatting.LocalTime(LastOpenedAt, "還沒被打開過");
+    public string StatusText => Active ? "使用中"
+        : Expired ? "已到期"
+        : DisabledReason == "manual" ? "已停用" : $"已停用：{DisabledReasonText ?? DisabledReason}";
+}
+
+public sealed record LinkList(List<LinkInfo> Links, string? WebUrl);
+
+public sealed record LinkResult(LinkInfo Link);
+
+// ---------------------------------------------------------------- 垃圾桶與紀錄
+
+public sealed record TrashItem(string Id, string OriginalPath, string Kind, long Size, DateTimeOffset DeletedAt, string DeletedBy, string Reason)
+{
+    public string PathText => "/" + OriginalPath;
+    public string KindText => Kind == "dir" ? "資料夾" : "檔案";
+    public string SizeText => Formatting.Bytes(Size);
+    public string DeletedText => Formatting.LocalTime(DeletedAt);
+    public string WhoText => Display.Actor(DeletedBy);
+    public string ReasonText => Reason == "overwrite" ? "被新版本蓋掉" : "刪除";
+}
+
+public sealed record TrashReport(List<TrashItem> Items, int RetentionDays, string Folder);
+
+public sealed record EventList(List<EventItem> Events);

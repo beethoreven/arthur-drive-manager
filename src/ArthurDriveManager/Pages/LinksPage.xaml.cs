@@ -1,0 +1,102 @@
+using System.Windows;
+using System.Windows.Controls;
+using ArthurDriveManager.Core;
+using ArthurDriveManager.Dialogs;
+using ArthurDriveManager.Infrastructure;
+
+namespace ArthurDriveManager.Pages;
+
+public partial class LinksPage : PageBase
+{
+    public LinksPage(AppServices services) : base(services)
+    {
+        InitializeComponent();
+        UpdateButtons();
+    }
+
+    private LinkInfo? Selected => Items.SelectedItem as LinkInfo;
+
+    public override async Task RefreshAsync()
+    {
+        var list = await LatestAsync(() => Admin.LinksAsync());
+        if (list is null) return;
+        var selected = Selected?.Id;
+        Items.ItemsSource = list.Links;
+        if (selected is not null) Items.SelectedItem = list.Links.FirstOrDefault(link => link.Id == selected);
+        NoWebBar.Visibility = list.WebUrl is null ? Visibility.Visible : Visibility.Collapsed;
+        var active = list.Links.Count(link => link.Active);
+        FooterText.Text = list.Links.Count == 0
+            ? "還沒有公開連結。可以在這裡新增，或在「檔案」頁對某個項目按「建立公開連結…」。"
+            : $"{active} 條可以用" + (list.Links.Count > active ? $"、{list.Links.Count - active} 條已停用或到期" : "");
+        UpdateButtons();
+    }
+
+    private void UpdateButtons()
+    {
+        var link = Selected;
+        CopyButton.IsEnabled = link is { Active: true, Url: not null };
+        ToggleButton.IsEnabled = ExpiryButton.IsEnabled = RemoveButton.IsEnabled = link is not null;
+        // 停用（你按的，或項目不見了、被換掉而自動停用）才有「啟用」；只是到期的要改期限。
+        ToggleButton.Content = link?.DisabledReason is not null ? "啟用…" : "停用";
+    }
+
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateButtons();
+
+    private async void OnRefresh(object sender, RoutedEventArgs e) => await RunAsync(RefreshAsync);
+
+    private async void OnAdd(object sender, RoutedEventArgs e)
+    {
+        var answer = LinkDialog.AskNew(this, "");
+        if (answer is null) return;
+        LinkResult? result = null;
+        if (!await RunAsync(async () => result = await Admin.AddLinkAsync(answer.Path, answer.Days))) return;
+        await RefreshAsync();
+        var link = result!.Link;
+        Sharing.OfferCopy(
+            this, link.Url,
+            $"已經建立 {link.PathText} 的公開連結（{(link.ExpiresAt is null ? "不會到期" : $"{link.ExpiresText} 到期")}）。",
+            "拿到這個網址的人不用登入，就能看與下載：");
+    }
+
+    private void OnCopy(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { Url: { } url } link) return;
+        Ui.Copy(this, url);
+        FooterText.Text = $"已複製 {link.PathText} 的連結";
+    }
+
+    private async void OnToggle(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } link) return;
+        var enable = link.DisabledReason is not null;
+        var question = !enable
+            ? $"停用 {link.PathText} 的公開連結？\n\n拿著這個網址的人下一次打開就會被拒絕。之後可以再啟用。"
+            : link.DisabledReason == "manual"
+                ? null
+                : $"重新啟用 {link.PathText} 的公開連結？\n\n停用的原因：{link.DisabledReasonText ?? link.DisabledReason}。" +
+                  "啟用之後會指到那個位置上現在的項目：先確認它就是你要公開的東西。";
+        if (question is not null && !Ui.Confirm(this, question)) return;
+        LinkResult? result = null;
+        if (!await RunAsync(async () => result = await Admin.SetLinkEnabledAsync(link.Id, enable))) return;
+        await RefreshAsync();
+        if (enable && result!.Link.Expired) Ui.ShowInfo(this, "已經啟用，但這條連結已經到期：按「改期限…」延長之後才打得開。");
+    }
+
+    private async void OnExpiry(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } link) return;
+        var answer = LinkDialog.AskExpiry(this, link.Path);
+        if (answer is null) return;
+        if (await RunAsync(() => Admin.SetLinkExpiryAsync(link.Id, answer.Days))) await RefreshAsync();
+    }
+
+    private async void OnRemove(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } link) return;
+        if (!Ui.ConfirmDanger(this, $"刪除 {link.PathText} 的公開連結？\n\n網址會永久失效；之後要再公開，得建立新的連結（網址也會不同）。"))
+        {
+            return;
+        }
+        if (await RunAsync(() => Admin.RemoveLinkAsync(link.Id))) await RefreshAsync();
+    }
+}

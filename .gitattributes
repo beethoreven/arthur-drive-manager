@@ -1,0 +1,2 @@
+# 批次檔一定要 CRLF：只有 LF 時 cmd.exe 的 goto 會找不到標籤。
+*.bat text eol=crlf

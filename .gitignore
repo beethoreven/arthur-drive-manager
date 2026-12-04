@@ -1,0 +1,10 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+
+# 打包的暫存與產出的安裝檔（packaginguild_installer.bat）
+packaging/staging/
+packaging/dist/

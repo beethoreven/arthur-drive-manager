@@ -1,0 +1,98 @@
+<local:PageBase x:Class="ArthurDriveManager.Pages.EventsPage"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:local="clr-namespace:ArthurDriveManager.Pages">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Style="{StaticResource PageTitle}" Text="紀錄" />
+            <TextBlock Style="{StaticResource PageSubtitle}"
+                       Text="誰在什麼時候做了什麼：上傳、刪除、登入、被拒絕、連結被打開、你在這裡做的修改。保留 90 天。" />
+        </StackPanel>
+
+        <!-- 篩選 -->
+        <Grid Grid.Row="1" Margin="0,16,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="170" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="誰" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox Grid.Column="1" x:Name="ActorBox" KeyDown="OnFilterKeyDown"
+                     ToolTip="程式名稱、Google 帳號、#連結編號，或「阿舍雲管理」「系統」「未登入」" />
+            <TextBlock Grid.Column="2" Text="做什麼" VerticalAlignment="Center" Margin="16,0,8,0" />
+            <ComboBox Grid.Column="3" x:Name="ActionBox" DisplayMemberPath="Value" SelectedValuePath="Key" />
+            <TextBlock Grid.Column="4" Text="位置或內容" VerticalAlignment="Center" Margin="16,0,8,0" />
+            <TextBox Grid.Column="5" x:Name="QueryBox" KeyDown="OnFilterKeyDown" />
+            <StackPanel Grid.Column="6" Orientation="Horizontal" Margin="8,0,0,0">
+                <Button Style="{StaticResource AccentButton}" Content="篩選" Click="OnFilter" Margin="0,0,8,0" />
+                <Button Content="清除" Click="OnClearFilter" Margin="0" />
+            </StackPanel>
+        </Grid>
+
+        <DataGrid Grid.Row="2" x:Name="Items" CanUserSortColumns="False">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="時間" Width="120">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding AtText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="誰" Width="2*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding ActorText}" ToolTip="{Binding Actor}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="做什麼" Width="130">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding ActionText}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Action}" Value="rejected">
+                                                <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="位置" Width="2*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding Path}" ToolTip="{Binding Path}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="細節" Width="3*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding DetailText}" ToolTip="{Binding DetailText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <DockPanel Grid.Row="3" Margin="0,8,0,0">
+            <Button DockPanel.Dock="Right" x:Name="MoreButton" Content="載入更早的" Click="OnMore" Margin="0" />
+            <TextBlock x:Name="FooterText" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+        </DockPanel>
+    </Grid>
+</local:PageBase>

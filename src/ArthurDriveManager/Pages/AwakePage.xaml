@@ -1,0 +1,55 @@
+<local:PageBase x:Class="ArthurDriveManager.Pages.AwakePage"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:local="clr-namespace:ArthurDriveManager.Pages">
+    <ScrollViewer Style="{StaticResource PageScroll}">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+            <TextBlock Style="{StaticResource PageTitle}" Text="清醒時段" />
+            <TextBlock Style="{StaticResource PageSubtitle}"
+                       Text="時段內阿舍雲撐住電腦不睡（螢幕照樣會關），時段開始時用計時器把電腦從睡眠叫醒。時段外照你原本的睡眠設定；只要電腦醒著，雲端一樣在線上。" />
+
+            <Border Style="{StaticResource Card}" Margin="0,16,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}" Text="現在" />
+                    <TextBlock x:Name="HoldText" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DetailText" Style="{StaticResource Secondary}" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}" Text="每天的時段" />
+                    <TextBox x:Name="ScheduleBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" VerticalContentAlignment="Top"
+                             FontFamily="{StaticResource MonoFont}" />
+                    <TextBlock Style="{StaticResource Secondary}" Margin="0,8,0,0">
+                        一行一段，用這台電腦的時間，例如 09:00-24:00。跨過午夜寫成 22:00-02:00。<LineBreak />
+                        全部清空代表沒有時段：不會自動叫醒電腦，維護工作只在服務啟動時做。
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Style="{StaticResource AccentButton}" Content="儲存時段" Click="OnSaveSchedule" />
+                        <Button Content="還原" Click="OnResetSchedule" ToolTip="放棄還沒儲存的修改" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}" Text="臨時調整" />
+                    <TextBlock Style="{StaticResource Secondary}" Margin="0,0,0,8"
+                               Text="例如晚上要從外面傳大檔案：讓電腦多醒一陣子。時間已經過了就是明天的那個時間。" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="保持清醒到" VerticalAlignment="Center" Margin="0,0,8,8" />
+                        <TextBox x:Name="UntilBox" Width="90" Margin="0,0,8,8" FontFamily="{StaticResource MonoFont}" />
+                        <Button Content="套用" Click="OnKeepAwake" />
+                        <TextBlock Style="{StaticResource Secondary}" Text="例如 23:30" VerticalAlignment="Center" Margin="4,0,0,8" />
+                    </StackPanel>
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="現在可以睡了" Click="OnSleepNow"
+                                ToolTip="這一段時段不再撐住，電腦照平常的設定睡眠；下一個時段開始時照樣叫醒" />
+                        <Button x:Name="ClearButton" Content="取消臨時調整" Click="OnClear" ToolTip="回到只照時段" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</local:PageBase>

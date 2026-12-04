@@ -1,0 +1,91 @@
+<local:PageBase x:Class="ArthurDriveManager.Pages.SharesPage"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:local="clr-namespace:ArthurDriveManager.Pages">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Style="{StaticResource PageTitle}" Text="分享" />
+            <TextBlock Style="{StaticResource PageSubtitle}"
+                       Text="開給別人的檔案與資料夾。檢視：看、預覽、下載；編輯：再加上傳、覆蓋、刪除（被蓋掉或刪掉的進垃圾桶）。資料夾的權限往下繼承。收回之後，對方下一個動作就被拒絕。" />
+        </StackPanel>
+
+        <Border Grid.Row="1" x:Name="NoWebBar" Style="{StaticResource WarningBar}" Margin="0,14,0,0" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource Body}"
+                       Text="還沒設定網頁的網址：分享照樣會建立，但還沒有網址可以給對方。到「設定」填好網頁網址、你的 Google 帳號與 Google 用戶端 ID。" />
+        </Border>
+
+        <StackPanel Grid.Row="2">
+            <WrapPanel Style="{StaticResource Toolbar}">
+                <Button Style="{StaticResource AccentButton}" Click="OnAdd" Content="新增分享…" />
+                <Button Click="OnRefresh" Content="重新整理" />
+            </WrapPanel>
+            <WrapPanel Margin="0,0,0,4">
+                <Button x:Name="CopyButton" Click="OnCopy" Content="複製網址" />
+                <Button x:Name="RoleButton" Click="OnRole" Content="改成編輯" />
+                <Button x:Name="ReapplyButton" Click="OnReapply" Content="重新套用…"
+                        ToolTip="分享指到的項目不見了或被換掉時會自動停用；確認現在那個位置上的就是要分享的東西，再重新套用" />
+                <Button x:Name="RemoveButton" Click="OnRemove" Content="收回" Style="{StaticResource DangerButton}" />
+            </WrapPanel>
+        </StackPanel>
+
+        <DataGrid Grid.Row="3" x:Name="Items" SelectionChanged="OnSelectionChanged">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="對象" Width="2*" SortMemberPath="Email">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding Email}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="項目" Width="3*" SortMemberPath="Path">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding PathText}" ToolTip="{Binding PathText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="權限" Width="70" SortMemberPath="Role">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding RoleText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="狀態" Width="2*" SortMemberPath="Active">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding StatusText}" ToolTip="{Binding StatusText}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Active}" Value="False">
+                                                <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="建立" Width="120" SortMemberPath="CreatedAt">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding CreatedText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <TextBlock Grid.Row="4" x:Name="FooterText" Style="{StaticResource Secondary}" Margin="0,8,0,0" />
+    </Grid>
+</local:PageBase>
