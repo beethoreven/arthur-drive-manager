@@ -10,7 +10,7 @@ namespace ArthurDriveManager.Infrastructure;
 internal static class ShareBatch
 {
     /// <summary>信箱的格式說明，寫在每個可以一次加好幾個人的地方。</summary>
-    public const string FormatHint = "可以一次加好幾個人：信箱之間用半形逗號「,」分隔，前後的空白與換行都可以，例如 a@gmail.com, b@gmail.com,c@gmail.com";
+    public const string FormatHint = "打信箱的開頭或名字，可以從人員清單選。可以一次加好幾個人：信箱之間用半形逗號「,」分隔，前後的空白與換行都可以，例如 a@gmail.com, b@gmail.com,c@gmail.com";
 
     /// <summary>回傳送出後的結果；按取消、或沒有要加的人時回傳 null。</summary>
     public static async Task<ShareBatchResult?> RunAsync(FrameworkElement owner, AdminClient admin, string path, string emails, string role)

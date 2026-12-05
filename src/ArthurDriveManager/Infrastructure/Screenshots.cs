@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ArthurDriveManager.Core;
+using ArthurDriveManager.Dialogs;
 using ArthurDriveManager.Pages;
 
 namespace ArthurDriveManager.Infrastructure;
@@ -62,6 +63,8 @@ internal static class Screenshots
                 }
             }
 
+            index = await CaptureShareSuggestionsAsync(window, services.Admin, folder, index);
+
             await services.Host.StopAsync();
             await CaptureAsync(window, folder, $"{index:00}-stopped");
         }
@@ -112,6 +115,50 @@ internal static class Screenshots
         await Quietly(() => admin.AddLinkAsync("相片/海邊.jpg", 30));
         await Quietly(() => admin.AddLinkAsync("相片", 30, "editor", 1L << 30, "signed_in"));
         await Quietly(() => admin.DeleteAsync("舊的草稿.txt"));
+    }
+
+    /// <summary>分享對話框：打英文與打中文時，從人員清單跳出來的人。</summary>
+    private static async Task<int> CaptureShareSuggestionsAsync(Window window, AdminClient admin, string folder, int index)
+    {
+        var people = (await admin.PeopleAsync()).People;
+        foreach (var (typed, name) in new[] { ("f", "share-suggest-english"), ("表", "share-suggest-chinese") })
+        {
+            var dialog = ShareDialog.CreateForScreenshot();
+            dialog.Owner = window;
+            dialog.PathBox.Text = "相片";
+            dialog.Show();
+            dialog.EmailBox.People = people;
+            dialog.EmailBox.Text = typed;
+            await IdleAsync();
+            await CaptureAsync(dialog, folder, $"{index++:00}-{name}");
+            if (dialog.EmailBox.ShowListForScreenshot() is { } list)
+            {
+                await IdleAsync();
+                await CaptureElementAsync(list, folder, $"{index++:00}-{name}-list");
+            }
+            else
+            {
+                await File.WriteAllTextAsync(Path.Combine(folder, $"{name}-no-list.txt"), $"打「{typed}」沒有跳出清單");
+            }
+            dialog.Close();
+        }
+        return index;
+    }
+
+    private static async Task CaptureElementAsync(FrameworkElement element, string folder, string name)
+    {
+        var dpi = VisualTreeHelper.GetDpi(element);
+        var bitmap = new RenderTargetBitmap(
+            (int)Math.Ceiling(element.ActualWidth * dpi.DpiScaleX),
+            (int)Math.Ceiling(element.ActualHeight * dpi.DpiScaleY),
+            dpi.PixelsPerInchX,
+            dpi.PixelsPerInchY,
+            PixelFormats.Pbgra32);
+        bitmap.Render(element);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        await using var stream = File.Create(Path.Combine(folder, name + ".png"));
+        encoder.Save(stream);
     }
 
     private static async Task Quietly(Func<Task> action)

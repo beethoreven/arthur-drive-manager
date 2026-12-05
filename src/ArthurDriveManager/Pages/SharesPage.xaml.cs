@@ -55,7 +55,7 @@ public partial class SharesPage : PageBase
 
     private async void OnAdd(object sender, RoutedEventArgs e)
     {
-        var answer = ShareDialog.Ask(this, "");
+        var answer = ShareDialog.Ask(this, Admin, "");
         if (answer is null) return;
         var result = await ShareBatch.RunAsync(this, Admin, answer.Path, answer.Email, answer.Role);
         if (result is null) return;

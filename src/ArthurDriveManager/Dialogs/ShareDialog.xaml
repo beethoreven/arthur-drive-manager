@@ -1,6 +1,7 @@
 <Window x:Class="ArthurDriveManager.Dialogs.ShareDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:ArthurDriveManager.Controls"
         Title="分享" Width="520" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="White" FontFamily="{StaticResource UiFont}" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
@@ -9,8 +10,7 @@
         <TextBlock Style="{StaticResource Label}" Text="要分享的檔案或資料夾（雲端資料夾裡的位置）" />
         <TextBox x:Name="PathBox" />
         <TextBlock Style="{StaticResource Label}" Text="對方的 Google 帳號（Gmail）" Margin="0,14,0,4" />
-        <TextBox x:Name="EmailBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="140"
-                 VerticalScrollBarVisibility="Auto" />
+        <controls:PersonEmailBox x:Name="EmailBox" />
         <TextBlock x:Name="FormatHint" Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
         <TextBlock Style="{StaticResource Label}" Text="權限" Margin="0,14,0,4" />
         <RadioButton x:Name="ViewerRadio" GroupName="Role" IsChecked="True">

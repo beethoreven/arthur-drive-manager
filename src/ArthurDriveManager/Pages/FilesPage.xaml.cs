@@ -245,7 +245,7 @@ public partial class FilesPage : PageBase
     private async void OnShare(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } entry || _upload is not null) return;
-        var answer = ShareDialog.Ask(this, CloudPathOf(entry));
+        var answer = ShareDialog.Ask(this, Admin, CloudPathOf(entry));
         if (answer is null) return;
         var result = await ShareBatch.RunAsync(this, Admin, answer.Path, answer.Email, answer.Role);
         if (result is null) return;

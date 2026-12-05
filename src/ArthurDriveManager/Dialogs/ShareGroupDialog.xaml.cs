@@ -50,11 +50,10 @@ public partial class ShareGroupDialog : Window
 
     private async void OnAddPerson(object sender, RoutedEventArgs e)
     {
-        var emails = InputDialog.Ask(
-            this, $"加人：{_group.PathText}", "對方的 Google 帳號（Gmail）",
-            hint: $"加進這一筆（{_group.RoleText}），共用同一條網址。{ShareBatch.FormatHint}。" +
-                  "已經有這個項目另一種權限的人，會改成這一種（送出前會列出來給你確認）。",
-            okText: "下一步");
+        var emails = AddPeopleDialog.Ask(
+            this, _admin, $"加人：{_group.PathText}",
+            $"加進這一筆（{_group.RoleText}），共用同一條網址。{ShareBatch.FormatHint}。" +
+            "已經有這個項目另一種權限的人，會改成這一種（送出前會列出來給你確認）。");
         if (emails is null) return;
         if (await ShareBatch.RunAsync(this, _admin, _group.Path, emails, _group.Role) is null) return;
         ShareGroupInfo? reloaded = null;
