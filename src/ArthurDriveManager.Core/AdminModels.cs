@@ -223,7 +223,7 @@ public sealed record UploadResult(string Path, long Size, string Sha256, DateTim
 
 public sealed record DeleteResult(string Path, string Kind, long Size, string TrashId);
 
-// ---------------------------------------------------------------- 分享、人員、公開連結
+// ---------------------------------------------------------------- 分享、人員、連結
 
 public sealed record ShareInfo(
     int Id,
@@ -416,7 +416,7 @@ public sealed record TrashItem(string Id, string OriginalPath, string Kind, long
 
 public sealed record TrashReport(List<TrashItem> Items, int RetentionDays, string Folder);
 
-/// <summary>刪掉的東西：阿舍雲垃圾桶（source=trash）與 Windows 資源回收筒（source=recycle）合在一起的一項。</summary>
+/// <summary>垃圾桶的一項（服務照樣帶 source，目前只有 trash）。</summary>
 public sealed record DeletedItem(
     string Id,
     string Source,
@@ -431,7 +431,6 @@ public sealed record DeletedItem(
     bool Restorable,
     string? Problem)
 {
-    public bool InTrash => Source == "trash";
     public string PathText => "/" + OriginalPath;
     public string KindText => Kind switch { "dir" => "資料夾", "file" => "檔案", _ => "" };
     public string SizeText => Formatting.Bytes(Size);

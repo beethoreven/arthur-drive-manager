@@ -33,7 +33,7 @@
                 <Button x:Name="RoleButton" Click="OnRole" Content="改成編輯" />
                 <Button x:Name="ReapplyButton" Click="OnReapply" Content="重新套用…"
                         ToolTip="分享指到的項目不見了或被換掉時會自動停用；確認現在那個位置上的就是要分享的東西，再重新套用" />
-                <Button x:Name="RemoveButton" Click="OnRemove" Content="整筆收回" Style="{StaticResource DangerButton}" />
+                <Button x:Name="RemoveButton" Click="OnRemove" Content="收回" Style="{StaticResource DangerButton}" />
             </WrapPanel>
         </StackPanel>
 

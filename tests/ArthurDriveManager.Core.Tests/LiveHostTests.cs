@@ -92,7 +92,7 @@ public sealed class LiveHostTests
             await client.MoveAsync("相片/2026/b.txt", "文件");
             Assert.AreEqual("b.txt", (await client.FilesAsync("文件")).Entries!.Single().Name);
 
-            // Step 5: 分享、人員、公開連結
+            // Step 5: 分享、人員、連結
             await client.PatchSettingsAsync(new Dictionary<string, object?>
             {
                 ["owner_email"] = "me@example.com",

@@ -63,7 +63,7 @@ public static partial class Inputs
 
     /// <summary>
     /// 紀錄頁「誰」的輸入框 → 服務的身分代碼（服務要完全相符）。
-    /// 有 @ 的是網頁帳號、#5 是公開連結 5、其他當成程式名稱；也認得畫面上顯示的「阿舍雲管理」「系統」「未登入」。
+    /// 有 @ 的是網頁帳號、#5 是連結 5、其他當成程式名稱；也認得畫面上顯示的「阿舍雲管理」「系統」「未登入」。
     /// </summary>
     public static string? EventActor(string text)
     {

@@ -45,7 +45,7 @@ public partial class SharesPage : PageBase
         var group = Selected;
         CopyButton.IsEnabled = group?.Url is not null;
         DetailButton.IsEnabled = RoleButton.IsEnabled = RemoveButton.IsEnabled = group is not null;
-        RoleButton.Content = group?.Role == "editor" ? "整筆改成檢視" : "整筆改成編輯";
+        RoleButton.Content = group?.Role == "editor" ? "改成檢視" : "改成編輯";
         ReapplyButton.IsEnabled = group is { Active: false };
     }
 

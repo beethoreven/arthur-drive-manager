@@ -36,7 +36,7 @@
                     <TextBlock Text="GB（0.01–1000）" Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="8,0,0,0" />
                 </StackPanel>
                 <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0"
-                           Text="任何拿到連結又登入的人都能放東西進來，所以一定要有上限。資料夾裡的檔案，加上從這裡刪掉、蓋掉而還在垃圾桶的，都算在內；滿了就不能再上傳，清掉垃圾桶就空出來。被刪掉的檔案可以從「刪掉的東西」救回。" />
+                           Text="任何拿到連結又登入的人都能放東西進來，所以一定要有上限。資料夾裡的檔案，加上從這裡刪掉、蓋掉而還在垃圾桶的，都算在內；滿了就不能再上傳，清掉垃圾桶就空出來。被刪掉的檔案可以從「垃圾桶」救回。" />
             </StackPanel>
         </StackPanel>
         <StackPanel x:Name="ExpiryPanel">

@@ -89,24 +89,22 @@ public sealed class DeletedAndLinkModelTests
     }
 
     [TestMethod]
-    public async Task Deleted_items_from_both_sources_are_read()
+    public async Task Trash_items_are_read_with_explorer_copies()
     {
         const string json = """
             {"items":[
-              {"id":"recycle:$IAB12.txt","source":"recycle","source_name":"Windows 資源回收筒","original_path":"a/b.txt","name":"b.txt",
+              {"id":"trash:def","source":"trash","source_name":"阿舍雲垃圾桶","original_path":"a/b.txt","name":"b.txt",
                "kind":"file","size":3,"deleted_at":"2026-12-05T01:00:00Z","deleted_by":"explorer","reason":"explorer","restorable":true,"problem":null},
               {"id":"trash:abc","source":"trash","source_name":"阿舍雲垃圾桶","original_path":"c","name":"c",
                "kind":null,"size":0,"deleted_at":"2026-12-04T01:00:00Z","deleted_by":"admin","reason":"delete","restorable":false,"problem":"內容不完整"}],
-             "retention_days":0,"trash_folder":"X:\\data\\.arthur-drive\\trash","trash_count":1,"trash_size":0}
+             "retention_days":0,"trash_folder":"X:\\data\\.arthur-drive\\trash","trash_count":2,"trash_size":3}
             """;
         using var client = new AdminClient(() => new AdminEndpoint(1, "t"), new OneReply(Json(HttpStatusCode.OK, json)));
         var report = await client.DeletedAsync();
-        var (recycled, trashed) = (report.Items[0], report.Items[1]);
-        Assert.AreEqual("你（在檔案總管）", recycled.WhoText);
-        Assert.AreEqual("在檔案總管刪除", recycled.ReasonText);
-        Assert.IsFalse(recycled.InTrash);
-        Assert.AreEqual("", recycled.StatusText);
-        Assert.IsTrue(trashed.InTrash);
+        var (copied, trashed) = (report.Items[0], report.Items[1]);
+        Assert.AreEqual("你（在檔案總管）", copied.WhoText);
+        Assert.AreEqual("在檔案總管刪除", copied.ReasonText);
+        Assert.AreEqual("", copied.StatusText);
         Assert.AreEqual("內容不完整", trashed.StatusText);
         Assert.AreEqual(0, report.RetentionDays);
     }

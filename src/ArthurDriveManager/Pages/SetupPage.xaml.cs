@@ -34,7 +34,7 @@ public partial class SetupPage : PageBase
         {
             RestoreText.Text =
                 $"{Formatting.LocalTime(_backup.TakenAt)} 的備份：雲端資料夾 {_backup.DataRoot}，" +
-                $"{_backup.Apps} 個程式、{_backup.Shares} 個分享、{_backup.Links} 個公開連結。";
+                $"{_backup.Apps} 個程式、{_backup.Shares} 個分享、{_backup.Links} 個連結。";
             FolderBox.Text = _backup.DataRoot;
         }
     }
@@ -66,7 +66,7 @@ public partial class SetupPage : PageBase
         }
         // 資料庫被清空後按了「開始」而不是「還原」，備份裡的程式、分享、連結就不會回來（備份本身會留著）。
         if (_backup is not null && !Ui.ConfirmDanger(this,
-                "有一份備份可以還原（上面那一張卡片）。不還原、從頭開始的話，程式、分享、公開連結都要重新設定。\n\n確定不還原，從頭開始？"))
+                "有一份備份可以還原（上面那一張卡片）。不還原、從頭開始的話，程式、分享、連結都要重新設定。\n\n確定不還原，從頭開始？"))
             return;
         StatusText.Text = "設定中…";
         var done = await RunAsync(() => Admin.SetupAsync(folder));

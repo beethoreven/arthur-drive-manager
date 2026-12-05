@@ -99,7 +99,7 @@ public partial class OverviewPage : PageBase
         var counts = overview.Counts;
         CountsText.Text = $"程式 {counts.Apps} 個（使用中 {counts.AppsEnabled}）・分享 {counts.Shares ?? 0} 筆"
             + (counts.SharesDisabled > 0 ? $"（另有 {counts.SharesDisabled} 筆已停用）" : "")
-            + $"・公開連結 {counts.Links ?? 0} 條・人員 {counts.People ?? 0} 位";
+            + $"・連結 {counts.Links ?? 0} 條・人員 {counts.People ?? 0} 位";
 
         EventList.ItemsSource = overview.RecentEvents;
         NoEvents.Visibility = overview.RecentEvents.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

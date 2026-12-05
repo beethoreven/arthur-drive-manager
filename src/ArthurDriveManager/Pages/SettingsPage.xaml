@@ -54,9 +54,9 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource CardTitle}" Text="網頁與 Google 登入" />
-                        <CheckBox x:Name="PublicBox" Content="開啟公開入口（網頁、分享、公開連結）" />
+                        <CheckBox x:Name="PublicBox" Content="開啟公開入口（網頁、分享、連結）" />
                         <TextBlock Style="{StaticResource Secondary}" Margin="24,0,0,12"
-                                   Text="關掉時網頁、分享、公開連結，以及從網際網路連的程式全部暫停，設定都保留。走私人入口的程式不受影響。" />
+                                   Text="關掉時網頁、分享、連結，以及從網際網路連的程式全部暫停，設定都保留。走私人入口的程式不受影響。" />
 
                         <TextBlock Style="{StaticResource Label}" Text="你的 Google 帳號" />
                         <TextBox x:Name="OwnerBox" />
@@ -71,7 +71,7 @@
                         <TextBlock Style="{StaticResource Label}" Text="網頁的網址" />
                         <TextBox x:Name="WebUrlBox" />
                         <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,12"
-                                   Text="放在 GitHub Pages 上的阿舍雲網頁，例如 https://帳號.github.io/arthur-drive-web/。分享與公開連結的網址用它組成，它的來源也自動允許連進公開入口。" />
+                                   Text="放在 GitHub Pages 上的阿舍雲網頁，例如 https://帳號.github.io/arthur-drive-web/。分享與連結的網址用它組成，它的來源也自動允許連進公開入口。" />
 
                         <TextBlock Style="{StaticResource Label}" Text="另外允許的網頁來源" />
                         <TextBox x:Name="OriginsBox" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="64"

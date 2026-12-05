@@ -9,8 +9,8 @@ using ArthurDriveManager.Infrastructure;
 namespace ArthurDriveManager.Pages;
 
 /// <summary>
-/// 刪掉的東西：阿舍雲的垃圾桶與 Windows 資源回收筒（原本在雲端資料夾裡的）合成一份清單、同一個「救回」。
-/// 救不回來時服務會說明原因，這裡照實顯示。
+/// 垃圾桶：經過阿舍雲刪掉、被蓋掉的，以及在檔案總管刪掉時服務從資源回收筒複製的一份。
+/// 救回、清空都只對阿舍雲的垃圾桶；救不回來時服務會說明原因，這裡照實顯示。
 /// </summary>
 public partial class TrashPage : PageBase
 {
@@ -35,23 +35,21 @@ public partial class TrashPage : PageBase
         Items.ItemsSource = report.Items;
         if (selected is not null) Items.SelectedItem = report.Items.FirstOrDefault(item => item.Id == selected);
         var keep = report.RetentionDays > 0
-            ? $"阿舍雲垃圾桶裡的保留 {report.RetentionDays} 天後自動清除"
-            : "阿舍雲垃圾桶不會自動清，要你自己清";
+            ? $"保留 {report.RetentionDays} 天後自動清除"
+            : "不會自動清，要你自己清";
         Subtitle.Text =
-            "不管從哪裡刪的都在這裡：經過阿舍雲刪掉或被新版本蓋掉的（阿舍雲垃圾桶），以及在檔案總管刪掉的" +
-            $"（Windows 資源回收筒裡、原本在雲端資料夾的）。{keep}（天數在「設定」改）。";
-        var recycled = report.Items.Count(item => !item.InTrash);
+            "經過阿舍雲刪掉或被新版本蓋掉的，以及在檔案總管刪掉時留下的複本（Windows 資源回收筒裡的那一份不動）。" +
+            $"{keep}（天數在「設定」改）。";
         FooterText.Text = report.Items.Count == 0
-            ? "沒有刪掉的東西"
-            : $"阿舍雲垃圾桶 {report.TrashCount} 項、{Formatting.Bytes(report.TrashSize)}（算在阿舍雲的用量裡）；" +
-              $"資源回收筒 {recycled} 項（不算在用量裡，救回來才算）";
+            ? "垃圾桶是空的"
+            : $"{report.TrashCount} 項、{Formatting.Bytes(report.TrashSize)}（算在阿舍雲的用量裡）";
         UpdateButtons();
     }
 
     private void UpdateButtons()
     {
         RestoreButton.IsEnabled = Selected is not null;
-        PurgeButton.IsEnabled = Selected is { InTrash: true };
+        PurgeButton.IsEnabled = Selected is not null;
         EmptyButton.IsEnabled = _report is { TrashCount: > 0 };
     }
 
@@ -80,7 +78,7 @@ public partial class TrashPage : PageBase
 
     private async void OnPurge(object sender, RoutedEventArgs e)
     {
-        if (Selected is not { InTrash: true } item) return;
+        if (Selected is not { } item) return;
         if (!Ui.ConfirmDanger(this, $"永久刪除 {item.PathText}（{item.SizeText}）？\n\n刪了就救不回來。")) return;
         var trashId = item.Id[(item.Id.IndexOf(':') + 1)..];
         if (await RunAsync(() => Admin.PurgeAsync(trashId))) await RefreshAsync();
@@ -90,7 +88,7 @@ public partial class TrashPage : PageBase
     {
         if (_report is not { TrashCount: > 0 } report) return;
         var size = Formatting.Bytes(report.TrashSize);
-        if (!Ui.ConfirmDanger(this, $"清空阿舍雲垃圾桶？\n\n全部 {report.TrashCount} 項（{size}）都會永久刪除，救不回來。" +
+        if (!Ui.ConfirmDanger(this, $"清空垃圾桶？\n\n全部 {report.TrashCount} 項（{size}）都會永久刪除，救不回來。" +
                                     "\n\nWindows 資源回收筒裡的不受影響。")) return;
         if (await RunAsync(() => Admin.EmptyTrashAsync())) await RefreshAsync();
     }
@@ -103,7 +101,7 @@ public partial class TrashPage : PageBase
     }
 }
 
-/// <summary>救回的共同流程（「刪掉的東西」頁與紀錄頁）：原位置有同名的就問要不要改名救回，救不回來就說明原因。</summary>
+/// <summary>救回的共同流程（垃圾桶頁與紀錄頁）：原位置有同名的就問要不要改名救回，救不回來就說明原因。</summary>
 internal static class Restoring
 {
     public static async Task<RestoreResult?> RunAsync(FrameworkElement owner, Func<bool, Task<RestoreResult>> restore)

@@ -238,7 +238,7 @@ public partial class FilesPage : PageBase
         var sharing = entry.IsDir
             ? "\n\n指到它或它裡面的分享與連結會自動停用。"
             : entry.Shares + entry.Links > 0 ? "\n\n指到它的分享與連結會自動停用。" : "";
-        if (!Ui.ConfirmDanger(this, $"把{what}移到垃圾桶？{sharing}\n\n之後可以在「刪掉的東西」頁救回。")) return;
+        if (!Ui.ConfirmDanger(this, $"把{what}移到垃圾桶？{sharing}\n\n之後可以在「垃圾桶」頁救回。")) return;
         if (await RunAsync(() => Admin.DeleteAsync(CloudPathOf(entry)))) await LoadAsync(_path);
     }
 

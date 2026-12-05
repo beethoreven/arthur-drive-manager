@@ -186,7 +186,7 @@ public sealed class AdminClient : IDisposable
         return await SendCoreAsync<UploadResult>(request, stall, ct).ConfigureAwait(false);
     }
 
-    // ------------------------------------------------------------ 分享、人員、公開連結
+    // ------------------------------------------------------------ 分享、人員、連結
 
     public Task<ShareList> SharesAsync(CancellationToken ct = default) =>
         SendAsync<ShareList>(HttpMethod.Get, "/admin/v1/shares", ct: ct);
@@ -282,7 +282,7 @@ public sealed class AdminClient : IDisposable
     public Task<JsonElement> EmptyTrashAsync(CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Post, "/admin/v1/trash/empty", timeout: LongTimeout, ct: ct);
 
-    /// <summary>刪掉的東西：阿舍雲垃圾桶與 Windows 資源回收筒（原本在雲端資料夾裡的）合在一起。</summary>
+    /// <summary>垃圾桶的清單（包括檔案總管刪掉時留下的複本），附救回需要的狀態。</summary>
     public Task<DeletedReport> DeletedAsync(CancellationToken ct = default) =>
         SendAsync<DeletedReport>(HttpMethod.Get, "/admin/v1/deleted", ct: ct);
 

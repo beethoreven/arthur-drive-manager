@@ -2,7 +2,7 @@
 
 ## arthur-drive-manager — 阿舍雲管理（Windows App）
 
-阿舍雲管理是裝在 host（雲端資料夾所在的那台 Windows 電腦）上的原生 App：在你登入 Windows 後把阿舍雲服務帶起來並一直看顧它，所有管理工作（程式的金鑰、清醒時段、空間上限、分享、公開連結、垃圾桶、紀錄、設定、檢查）都在這裡做。這份文件分成兩個獨立的部分，請依需求閱讀：
+阿舍雲管理是裝在 host（雲端資料夾所在的那台 Windows 電腦）上的原生 App：在你登入 Windows 後把阿舍雲服務帶起來並一直看顧它，所有管理工作（程式的金鑰、清醒時段、空間上限、分享、連結、垃圾桶、紀錄、設定、檢查）都在這裡做。這份文件分成兩個獨立的部分，請依需求閱讀：
 
 - **[專案報告](#專案報告)**：為什麼做成原生 App、怎麼看顧服務、安裝檔與打包流程的設計，以及已知限制。
 - **[架設 SOP](#架設-sop)**：從原始碼建置、開發時執行、跑測試、做安裝檔與安裝。
@@ -17,15 +17,15 @@
 
 一個 WPF（.NET 10）寫的 Windows App。它不碰雲端資料夾的檔案、不碰服務的資料庫，所有動作都經過服務的「管理入口」：服務只聽 127.0.0.1，管理入口的權杖是阿舍雲管理每次啟動服務時才產生的隨機字串。平常它縮在右下角的通知區域；關掉視窗只是縮回去，雲端照常在線上，要停掉雲端得從右下角圖示的選單選「結束」。
 
-頁面：總覽、檔案、分享、人員、連結、程式、清醒時段、刪掉的東西、紀錄、設定、檢查；第一次啟動、還沒選雲端資料夾時先顯示「選雲端資料夾」；如果是資料庫被清空、但設定資料夾裡有服務存的備份，這一頁會多一張「找到之前的設定」，可以一鍵從備份還原；這時按「開始」（不還原）會先問一次，預設是取消（細節見服務的 README）。
+頁面：總覽、檔案、分享、人員、連結、程式、清醒時段、垃圾桶、紀錄、設定、檢查；第一次啟動、還沒選雲端資料夾時先顯示「選雲端資料夾」；如果是資料庫被清空、但設定資料夾裡有服務存的備份，這一頁會多一張「找到之前的設定」，可以一鍵從備份還原；這時按「開始」（不還原）會先問一次，預設是取消（細節見服務的 README）。
 
 「連結」頁與「檔案」頁建立連結時先選誰看得到：**公開**（有連結就能看、不用登入，一定只能檢視，選了公開就沒有編輯的選項）或**不公開**（有連結、而且用任何 Google 帳號登入才能看）。不公開的可以選權限：檢視，或（只限資料夾）編輯，編輯時一定要填資料夾的上限（0.01–1000 GB，預設 1 GB），清單的「權限」欄顯示已用與上限；建好之後可以按「改權限…」改。不公開的連結按「誰打開過」看哪些 Google 帳號打開過（活動紀錄裡的 90 天）。升級到 0.3.0 時原本可以編輯的公開連結降成檢視，「權限」欄標出「升級時從編輯降成檢視」。檔案頁的「分享狀態」分三層寫：公開幾條、不公開幾條、分享給幾個人（隱私）。
 
-分享頁一筆一行：同一個項目、同一個權限是一筆，「對象」欄寫成員的名字（照名字排、用「、」接起來，可以排序），大家共用一條網址；「看細節…」打開這一筆的成員（名字、信箱、狀態、建立時間），在裡面加人、移除人，移除最後一個人＝收回整筆。檔案頁「分享…」給同一個項目、同一個權限加人時加進既有那一筆。「分享…」、「新增分享…」與「看細節…」的加人都可以一次貼好幾個信箱（半形逗號分隔，對話框上有寫格式）；送出前先列出會加入的、格式不對的、重複的、已經在這一筆裡的、已經在另一個權限裡（會從檢視改成編輯或反過來）的，確認後才送出，整批成功或整批不寫。人員頁的「編輯…」改這個人的名字（空著＝不設）；各頁顯示人的地方（分享、人員、檔案頁的分享狀態、連結的「誰打開過」、紀錄的操作者）都顯示名字：擁有者設的名字 > Google 登入時拿到的名字 > 信箱，信箱在提示文字或細節裡。
+分享頁一筆一行：同一個項目、同一個權限是一筆，「對象」欄寫成員的名字（照名字排、用「、」接起來，可以排序），大家共用一條網址；「看細節…」打開這一筆的成員（名字、信箱、狀態、建立時間），在裡面加人、移除人，移除最後一個人＝收回這一筆。檔案頁「分享…」給同一個項目、同一個權限加人時加進既有那一筆。「分享…」、「新增分享…」與「看細節…」的加人都可以一次貼好幾個信箱（半形逗號分隔，對話框上有寫格式）；送出前先列出會加入的、格式不對的、重複的、已經在這一筆裡的、已經在另一個權限裡（會從檢視改成編輯或反過來）的，確認後才送出，整批成功或整批不寫。人員頁的「編輯…」改這個人的名字（空著＝不設）；各頁顯示人的地方（分享、人員、檔案頁的分享狀態、連結的「誰打開過」、紀錄的操作者）都顯示名字：擁有者設的名字 > Google 登入時拿到的名字 > 信箱，信箱在提示文字或細節裡。
 
 每一頁的清單都可以點欄位標題排序，再點一次反過來，標題後面的 ▲▼ 顯示方向（`Infrastructure/GridSorting.cs`，比較的規則在 Core 的 `ListOrder.cs`，有測試）：照實際的值排（大小、時間不照顯示的文字），空值（例如「還沒連線過」）不管遞增遞減都排最後，名稱裡的數字照數值排，檔案頁的資料夾一律在前面（跟網頁同一套規則）。選的排序在阿舍雲管理開著的期間都記得：重新整理、換資料夾、切到別頁再回來都不變。紀錄頁只載入最近的一批時，排序只排已經載入的那些，頁尾有寫。檔案頁多了「類型」欄（服務照 Windows 檔案總管算好的字，例如「PDF 文件」），也可以排序。
 
-「刪掉的東西」頁（原本的垃圾桶頁）把阿舍雲垃圾桶與 Windows 資源回收筒裡、原本在雲端資料夾的項目合成一份清單，同一個「救回」；原位置已經有同名的項目時先問要不要用服務建議的新名稱（例如「報告 (救回).docx」）救回，救不回來（內容已經不在）就跳警告寫明原因。紀錄頁選一筆刪除（或蓋掉了舊版本的上傳）可以按「救回這一筆刪掉的」，勾「只看檔案總管」只看你直接在檔案總管做的改動。
+垃圾桶頁列出經過阿舍雲刪掉、被蓋掉的，以及在檔案總管刪掉時服務從 Windows 資源回收筒複製的一份（資源回收筒裡的不動，細節見服務的 README），救回、清空都只對阿舍雲的垃圾桶；原位置已經有同名的項目時先問要不要用服務建議的新名稱（例如「報告 (救回).docx」）救回，救不回來（內容已經不在）就跳警告寫明原因。紀錄頁選一筆刪除（或蓋掉了舊版本的上傳）可以按「救回這一筆刪掉的」，勾「只看檔案總管」只看你直接在檔案總管做的改動。
 
 ### 系統架構
 
@@ -77,7 +77,7 @@ WPF 沒有內建右下角圖示，照微軟文件的做法借用 Windows Forms �
 
 雲端資料夾裡的檔案可能是別人放的（被分享的人、可以編輯的連結），而且沒有「從網路下載」的標記。所以打開就會執行、或是捷徑的檔案（`.exe`、`.bat`、`.ps1`、`.lnk`、`.url` 這類，清單跟服務擋別人上傳的那一份相同，在 `RiskyFiles.cs`）按「開啟」時不直接打開，改成在檔案總管裡選好它，讓你確認是自己放的再從那裡打開。
 
-其他幾個會先問的地方：新增程式時，它的資料夾裡已經有東西（例如刪掉的程式留下的檔案，新的程式全部讀得到）或跟別的程式的資料夾重疊；重新啟用因為項目不見了、被換掉而停用的公開連結（會指到那個位置上現在的項目，預設按鈕是取消）；人員頁的「重設 Google 帳號」（同一個地址第一次登入時記下的 Google 帳號，換了就登入不了，確定是本人才重設）。公開連結的網址在別台電腦還原備份後解不開時，「複製連結」不能按，滑鼠移上去有說明。
+其他幾個會先問的地方：新增程式時，它的資料夾裡已經有東西（例如刪掉的程式留下的檔案，新的程式全部讀得到）或跟別的程式的資料夾重疊；重新啟用因為項目不見了、被換掉而停用的連結（會指到那個位置上現在的項目，預設按鈕是取消）；人員頁的「重設 Google 帳號」（同一個地址第一次登入時記下的 Google 帳號，換了就登入不了，確定是本人才重設）。連結的網址在別台電腦還原備份後解不開時，「複製連結」不能按，滑鼠移上去有說明。
 
 ### 單一實例、隨登入啟動、`--exit`
 
@@ -148,7 +148,7 @@ arthur-drive-manager/
 │  └─ ArthurDriveManager/       畫面
 │     ├─ App.xaml(.cs)          啟動、單一實例、右下角、結束、沒預期到的錯誤
 │     ├─ MainWindow.xaml(.cs)   左邊的頁面清單
-│     ├─ Pages/                 各頁（總覽、檔案、分享、人員、連結、程式、清醒時段、刪掉的東西、紀錄、設定、檢查、選雲端資料夾）
+│     ├─ Pages/                 各頁（總覽、檔案、分享、人員、連結、程式、清醒時段、垃圾桶、紀錄、設定、檢查、選雲端資料夾）
 │     ├─ Dialogs/               輸入、金鑰、分享、連結的對話框
 │     ├─ Infrastructure/        右下角圖示、單一實例、錯誤紀錄、共用的畫面工具
 │     └─ Themes/Styles.xaml     外觀
@@ -271,7 +271,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File packaging\make_icon.ps1 -Web
 
 ## arthur-drive-manager — The arthur-drive Manager (Windows App)
 
-The arthur-drive manager is a native app installed on the host (the Windows PC that holds the cloud folder). After you sign in to Windows it starts the arthur-drive service and keeps watching it, and all management work (program keys, the awake schedule, the storage quota, shares, public links, the trash, the activity log, settings, checks) happens here. This document has two independent parts; read whichever you need:
+The arthur-drive manager is a native app installed on the host (the Windows PC that holds the cloud folder). After you sign in to Windows it starts the arthur-drive service and keeps watching it, and all management work (program keys, the awake schedule, the storage quota, shares, links, the trash, the activity log, settings, checks) happens here. This document has two independent parts; read whichever you need:
 
 - **[Project Report](#project-report)**: why it is a native app, how it supervises the service, how the installer and the packaging pipeline are designed, and the known limitations.
 - **[Setup Guide](#setup-guide)**: building from source, running during development, running the tests, building the installer and installing it.
@@ -286,15 +286,15 @@ The two parts are deliberately separate; don't read them interleaved. The report
 
 A Windows app written in WPF (.NET 10). It never touches the files in the cloud folder or the service's database: everything goes through the service's admin entrance. The service listens on 127.0.0.1 only, and the admin entrance's token is a random string the manager generates every time it starts the service. Normally the manager sits in the notification area; closing the window only hides it there and the cloud stays online. To take the cloud offline, choose "結束" (Exit) from the tray icon's menu.
 
-Pages: Overview, Files, Shares, People, Links, Programs, Awake schedule, Deleted items, Activity log, Settings, Checks; on the first start, before a cloud folder is chosen, a "choose the cloud folder" page comes first; if the database was wiped but the settings folder holds backups saved by the service, that page also shows 「找到之前的設定」 (previous settings found) with a one-click restore from backup; pressing Start (not restoring) then asks first, with Cancel as the default (details in the service's README).
+Pages: Overview, Files, Shares, People, Links, Programs, Awake schedule, Trash, Activity log, Settings, Checks; on the first start, before a cloud folder is chosen, a "choose the cloud folder" page comes first; if the database was wiped but the settings folder holds backups saved by the service, that page also shows 「找到之前的設定」 (previous settings found) with a one-click restore from backup; pressing Start (not restoring) then asks first, with Cancel as the default (details in the service's README).
 
 When creating a link on the "連結" (Links) or "檔案" (Files) page you first choose who can see it: **public** (anyone with the link, no sign-in, always view-only; choosing public removes the edit option) or **unlisted** (the link plus a sign-in with any Google account). An unlisted link can be view or (folders only) edit, which requires a folder limit (0.01–1000 GB, 1 GB by default); the "權限" (Permission) column shows usage and the limit, and "改權限…" (change permission) changes it later. For an unlisted link, "誰打開過" (who opened it) lists the Google accounts that opened it (the 90 days kept in the activity log). Editable public links were turned into view-only links when upgrading to 0.3.0, and the Permission column marks them. The Files page's "分享狀態" (sharing) column shows three levels: how many public links, unlisted links, and people it is shared with (private).
 
-The Shares page shows one row per share: shares of the same item with the same role are one share, the "對象" (people) column lists the members' names (sorted by name, joined with "、", sortable), and they all use one address; "看細節…" (details) opens the share's members (name, email, status, created) where people can be added and removed, and removing the last person revokes the whole share. Adding someone from the Files page's "分享…" with the same item and role adds them to the existing share. "分享…", "新增分享…" and the details dialog's add can take several addresses at once (separated by half-width commas; the dialog states the format); before sending, it lists who will be added, malformed addresses, duplicates, people already in the share, and people in the other role (who will change from view to edit or back), and only sends after you confirm; the batch is written entirely or not at all. The People page's "編輯…" (edit) changes a person's name (empty = none); everywhere a person is shown (shares, people, the Files page's sharing column, a link's visitors, the log's actor) shows the name: the owner's name > the name Google gave at sign-in > the email, with the email in the tooltip or details.
+The Shares page shows one row per share: shares of the same item with the same role are one share, the "對象" (people) column lists the members' names (sorted by name, joined with "、", sortable), and they all use one address; "看細節…" (details) opens the share's members (name, email, status, created) where people can be added and removed, and removing the last person revokes the share. Adding someone from the Files page's "分享…" with the same item and role adds them to the existing share. "分享…", "新增分享…" and the details dialog's add can take several addresses at once (separated by half-width commas; the dialog states the format); before sending, it lists who will be added, malformed addresses, duplicates, people already in the share, and people in the other role (who will change from view to edit or back), and only sends after you confirm; the batch is written entirely or not at all. The People page's "編輯…" (edit) changes a person's name (empty = none); everywhere a person is shown (shares, people, the Files page's sharing column, a link's visitors, the log's actor) shows the name: the owner's name > the name Google gave at sign-in > the email, with the email in the tooltip or details.
 
 Every list can be sorted by clicking a column header, and clicking again reverses it, with ▲▼ after the header showing the direction (`Infrastructure/GridSorting.cs`; the comparison rules are in Core's `ListOrder.cs`, with tests): actual values are compared (sizes and times, not the displayed text), empty values (such as "never connected") stay last in both directions, numbers inside names compare by value, and folders always come first on the Files page (the same rules as the web app). The chosen order is remembered while the manager is open: refreshing, changing folders and switching pages keep it. When the log page has only loaded the latest batch, sorting covers only what is loaded, and the footer says so. The Files page has a new "類型" (Type) column (the word the service works out the way File Explorer does, such as "PDF 文件"), which can be sorted too.
 
-The "刪掉的東西" (Deleted items) page, which replaced the Trash page, merges arthur-drive's trash and the items in the Windows Recycle Bin that came from the cloud folder into one list with one "救回" (restore). When an item with the same name already sits at the original location it asks whether to restore under the service's suggested name (such as "報告 (救回).docx"), and when an item can't be restored (its content is gone) it warns with the reason. On the log page, choosing a delete (or an upload that overwrote an older version) enables "救回這一筆刪掉的" (restore what this deleted), and "只看檔案總管" (File Explorer only) shows just the changes you made directly in File Explorer.
+The trash page lists what was deleted or overwritten through arthur-drive, plus the copy the service takes from the Windows Recycle Bin when something is deleted in File Explorer (the Recycle Bin itself is left alone; details in the service's README); restoring and emptying only act on arthur-drive's trash. When an item with the same name already sits at the original location it asks whether to restore under the service's suggested name (such as "報告 (救回).docx"), and when an item can't be restored (its content is gone) it warns with the reason. On the log page, choosing a delete (or an upload that overwrote an older version) enables "救回這一筆刪掉的" (restore what this deleted), and "只看檔案總管" (File Explorer only) shows just the changes you made directly in File Explorer.
 
 ### System Architecture
 
@@ -346,7 +346,7 @@ The files are on this very PC, so there is no upload or download UI: files open 
 
 Files in the cloud folder may have been put there by others (people you share with, editable links) and carry no "downloaded from the internet" mark. So for files that run when opened, or are shortcuts (`.exe`, `.bat`, `.ps1`, `.lnk`, `.url` and the like; the same list the service uses to refuse others' uploads, in `RiskyFiles.cs`), "Open" doesn't open them but selects them in File Explorer, so you can make sure you put them there yourself before opening them from there.
 
-Other places that ask first: adding a program whose folder already has items (for example files left by a deleted program, which the new one could all read) or overlaps another program's folder; re-enabling a public link that was disabled because its item went missing or was replaced (it will point at whatever is at that location now; Cancel is the default); 「重設 Google 帳號」 (reset Google account) on the People page (the Google account recorded at an address's first sign-in; a different account cannot sign in, so reset only when sure it is the same person). When a public link's address cannot be decrypted after restoring a backup on another PC, 「複製連結」 (copy link) is disabled, with an explanation on hover.
+Other places that ask first: adding a program whose folder already has items (for example files left by a deleted program, which the new one could all read) or overlaps another program's folder; re-enabling a link that was disabled because its item went missing or was replaced (it will point at whatever is at that location now; Cancel is the default); 「重設 Google 帳號」 (reset Google account) on the People page (the Google account recorded at an address's first sign-in; a different account cannot sign in, so reset only when sure it is the same person). When a link's address cannot be decrypted after restoring a backup on another PC, 「複製連結」 (copy link) is disabled, with an explanation on hover.
 
 ### Single instance, starting at sign-in, `--exit`
 
@@ -417,7 +417,7 @@ arthur-drive-manager/
 │  └─ ArthurDriveManager/       the UI
 │     ├─ App.xaml(.cs)          start-up, single instance, tray, exit, unexpected errors
 │     ├─ MainWindow.xaml(.cs)   the page list on the left
-│     ├─ Pages/                 the pages (Overview, Files, Shares, People, Links, Programs, Awake schedule, Deleted items, Activity log, Settings, Checks, choose the cloud folder)
+│     ├─ Pages/                 the pages (Overview, Files, Shares, People, Links, Programs, Awake schedule, Trash, Activity log, Settings, Checks, choose the cloud folder)
 │     ├─ Dialogs/               input, key, share and link dialogs
 │     ├─ Infrastructure/        tray icon, single instance, error log, shared UI helpers
 │     └─ Themes/Styles.xaml     the look

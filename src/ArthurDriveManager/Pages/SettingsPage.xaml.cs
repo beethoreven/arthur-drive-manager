@@ -223,12 +223,12 @@ public partial class SettingsPage : PageBase
             && !Ui.Confirm(this,
                 $"雲端資料夾換成 {root}？\n\n" +
                 "不會搬動任何檔案：舊資料夾裡的東西（包括垃圾桶）留在原處，雲端上看到的會變成新資料夾的內容。" +
-                "指到舊位置的分享與公開連結，對不上新資料夾裡的項目時會自動停用。\n\n重新啟動服務後生效。"))
+                "指到舊位置的分享與連結，對不上新資料夾裡的項目時會自動停用。\n\n重新啟動服務後生效。"))
         {
             return;
         }
         if (changes.TryGetValue("public_enabled", out var enabled) && enabled is false
-            && !Ui.Confirm(this, "關閉公開入口？\n\n網頁、分享與公開連結會全部暫停，直到你再打開；設定都會保留。你的程式不受影響。"))
+            && !Ui.Confirm(this, "關閉公開入口？\n\n網頁、分享與連結會全部暫停，直到你再打開；設定都會保留。你的程式不受影響。"))
         {
             return;
         }
