@@ -99,7 +99,7 @@ public sealed class AdminClientTests
         await client.AddLinkAsync("相片/2026", null);
         await client.PatchSettingsAsync(new Dictionary<string, object?> { ["quota_gb"] = 600, ["web_url"] = null });
 
-        Assert.AreEqual("""{"path":"相片/2026","expires_days":null,"role":"viewer","quota_bytes":null}""", Decode(handler.Requests[0].Body));
+        Assert.AreEqual("""{"path":"相片/2026","expires_days":null,"role":"viewer","quota_bytes":null,"access":"public"}""", Decode(handler.Requests[0].Body));
         Assert.AreEqual("""{"quota_gb":600,"web_url":null}""", handler.Requests[1].Body);
         Assert.AreEqual(HttpMethod.Patch, handler.Requests[1].Request.Method);
     }
@@ -279,7 +279,7 @@ public sealed class AdminClientTests
 
         Assert.AreEqual(2, folder.Entries!.Count);
         Assert.IsTrue(folder.Entries[0].IsDir);
-        Assert.AreEqual("連結 1", folder.Entries[0].SharingText);
+        Assert.AreEqual("公開 1", folder.Entries[0].SharingText, "舊版的服務只給連結總數：當成公開的");
         Assert.AreEqual("2.0 KB", folder.Entries[1].SizeText);
         Assert.AreEqual("me@example.com（擁有者）", people.People[0].Who);
         Assert.AreEqual("Chrome（Windows）", people.People[0].Sessions[0].ClientText);

@@ -72,6 +72,7 @@ public static partial class Inputs
         if (value is "阿舍雲管理" or "admin") return "admin";
         if (value is "系統" or "system") return "system";
         if (value is "未登入" or "未登入的請求" or "anonymous") return "anonymous";
+        if (value is "檔案總管" or "在檔案總管" or "explorer") return "explorer";
         if (value.StartsWith("app:", StringComparison.Ordinal) || value.StartsWith("web:", StringComparison.Ordinal)
             || value.StartsWith("link:", StringComparison.Ordinal)) return value;
         if (value.Contains('@')) return "web:" + value.ToLowerInvariant();

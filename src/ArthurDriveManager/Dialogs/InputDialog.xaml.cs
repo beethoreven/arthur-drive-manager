@@ -9,9 +9,9 @@ public partial class InputDialog : Window
         InitializeComponent();
     }
 
-    /// <summary>問一個值。按取消回傳 null；空白的答案也算取消。</summary>
+    /// <summary>問一個值。按取消回傳 null；空白的答案也算取消（allowEmpty 時回傳空字串，例如「清空＝不設」）。</summary>
     public static string? Ask(DependencyObject owner, string heading, string prompt, string initial = "", string? hint = null,
-        string okText = "確定")
+        string okText = "確定", bool allowEmpty = false)
     {
         var dialog = new InputDialog { Owner = Window.GetWindow(owner) };
         dialog.Heading.Text = heading;
@@ -31,7 +31,7 @@ public partial class InputDialog : Window
         };
         if (dialog.ShowDialog() != true) return null;
         var answer = dialog.Answer.Text.Trim();
-        return answer.Length == 0 ? null : answer;
+        return answer.Length == 0 && !allowEmpty ? null : answer;
     }
 
     private void OnOk(object sender, RoutedEventArgs e) => DialogResult = true;

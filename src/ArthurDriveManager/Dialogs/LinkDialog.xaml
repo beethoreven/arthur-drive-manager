@@ -1,18 +1,27 @@
 <Window x:Class="ArthurDriveManager.Dialogs.LinkDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="公開連結" Width="500" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        Title="連結" Width="500" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="White" FontFamily="{StaticResource UiFont}" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
     <StackPanel Margin="24,20,24,16">
-        <TextBlock x:Name="Heading" Text="建立公開連結" Style="{StaticResource CardTitle}" FontSize="17" />
-        <TextBlock x:Name="Explain" Style="{StaticResource Secondary}" Margin="0,0,0,12"
-                   Text="拿到連結的人不用登入。連結裡的隨機碼猜不到，但轉傳出去的連結誰拿到都能用：不要用在私密的東西上。" />
+        <TextBlock x:Name="Heading" Text="建立連結" Style="{StaticResource CardTitle}" FontSize="17" />
+        <TextBlock x:Name="Explain" Style="{StaticResource Secondary}" Margin="0,0,0,12" TextWrapping="Wrap"
+                   Text="連結裡的隨機碼猜不到，但轉傳出去的連結誰拿到都能用。只想給特定的人看，請用「分享」（隱私）。" />
         <StackPanel x:Name="PathPanel">
             <TextBlock Style="{StaticResource Label}" Text="檔案或資料夾（雲端資料夾裡的位置）" />
             <TextBox x:Name="PathBox" Margin="0,0,0,14" />
         </StackPanel>
-        <StackPanel x:Name="PermissionPanel" Margin="0,0,0,14">
+        <StackPanel x:Name="AccessPanel" Margin="0,0,0,14">
+            <TextBlock Style="{StaticResource Label}" Text="誰看得到" />
+            <RadioButton x:Name="PublicAccess" GroupName="Access" IsChecked="True" Checked="OnAccessChanged">
+                <TextBlock TextWrapping="Wrap"><Run Text="公開" FontWeight="SemiBold" /><Run Text="：有連結就能看，不用登入。一定只能檢視、下載。" /></TextBlock>
+            </RadioButton>
+            <RadioButton x:Name="SignedInAccess" GroupName="Access" Checked="OnAccessChanged">
+                <TextBlock TextWrapping="Wrap"><Run Text="不公開" FontWeight="SemiBold" /><Run Text="：有連結、而且用任何 Google 帳號登入才能看。每次誰打開都會記下來，可以設成編輯。" /></TextBlock>
+            </RadioButton>
+        </StackPanel>
+        <StackPanel x:Name="PermissionPanel" Margin="0,0,0,14" Visibility="Collapsed">
             <TextBlock Style="{StaticResource Label}" Text="權限" />
             <RadioButton x:Name="ViewRole" GroupName="Role" IsChecked="True" Checked="OnRoleChanged">
                 <TextBlock><Run Text="檢視" FontWeight="SemiBold" /><Run Text="：看清單、預覽、下載" /></TextBlock>
@@ -27,7 +36,7 @@
                     <TextBlock Text="GB（0.01–1000）" Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="8,0,0,0" />
                 </StackPanel>
                 <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0"
-                           Text="誰拿到連結都能放東西進來，所以一定要有上限。資料夾裡的檔案，加上從這裡刪掉、蓋掉而還在垃圾桶的，都算在內；滿了就不能再上傳，清掉垃圾桶就空出來。被刪掉的檔案 30 天內可以從垃圾桶救回。" />
+                           Text="任何拿到連結又登入的人都能放東西進來，所以一定要有上限。資料夾裡的檔案，加上從這裡刪掉、蓋掉而還在垃圾桶的，都算在內；滿了就不能再上傳，清掉垃圾桶就空出來。被刪掉的檔案可以從「刪掉的東西」救回。" />
             </StackPanel>
         </StackPanel>
         <StackPanel x:Name="ExpiryPanel">

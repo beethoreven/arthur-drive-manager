@@ -14,7 +14,7 @@
         <StackPanel Grid.Row="0">
             <TextBlock Style="{StaticResource PageTitle}" Text="分享" />
             <TextBlock Style="{StaticResource PageSubtitle}"
-                       Text="開給別人的檔案與資料夾。檢視：看、預覽、下載；編輯：再加上傳、覆蓋、刪除（被蓋掉或刪掉的進垃圾桶）。資料夾的權限往下繼承。收回之後，對方下一個動作就被拒絕。" />
+                       Text="開給別人的檔案與資料夾。同一個項目、同一個權限是一筆，對象可以有好幾個人，共用一條網址。檢視：看、預覽、下載；編輯：再加上傳、覆蓋、刪除（被蓋掉或刪掉的進垃圾桶）。資料夾的權限往下繼承。收回之後，對方下一個動作就被拒絕。" />
         </StackPanel>
 
         <Border Grid.Row="1" x:Name="NoWebBar" Style="{StaticResource WarningBar}" Margin="0,14,0,0" Visibility="Collapsed">
@@ -28,38 +28,39 @@
                 <Button Click="OnRefresh" Content="重新整理" />
             </WrapPanel>
             <WrapPanel Margin="0,0,0,4">
+                <Button x:Name="DetailButton" Click="OnDetail" Content="看細節…" ToolTip="這一筆的成員（名字、信箱、狀態），可以加人、移除人" />
                 <Button x:Name="CopyButton" Click="OnCopy" Content="複製網址" />
                 <Button x:Name="RoleButton" Click="OnRole" Content="改成編輯" />
                 <Button x:Name="ReapplyButton" Click="OnReapply" Content="重新套用…"
                         ToolTip="分享指到的項目不見了或被換掉時會自動停用；確認現在那個位置上的就是要分享的東西，再重新套用" />
-                <Button x:Name="RemoveButton" Click="OnRemove" Content="收回" Style="{StaticResource DangerButton}" />
+                <Button x:Name="RemoveButton" Click="OnRemove" Content="整筆收回" Style="{StaticResource DangerButton}" />
             </WrapPanel>
         </StackPanel>
 
         <DataGrid Grid.Row="3" x:Name="Items" SelectionChanged="OnSelectionChanged">
             <DataGrid.Columns>
-                <DataGridTemplateColumn Header="對象" Width="2*" SortMemberPath="Email">
+                <DataGridTemplateColumn Header="對象" Width="3*" SortMemberPath="MembersText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <TextBlock Style="{StaticResource CellText}" Text="{Binding Email}" />
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding MembersText}" ToolTip="{Binding MembersDetail}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="項目" Width="3*" SortMemberPath="Path">
+                <DataGridTemplateColumn Header="項目" Width="2*" SortMemberPath="Path">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellText}" Text="{Binding PathText}" ToolTip="{Binding PathText}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="權限" Width="70" SortMemberPath="Role">
+                <DataGridTemplateColumn Header="權限" Width="70" SortMemberPath="RoleText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellText}" Text="{Binding RoleText}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="狀態" Width="2*" SortMemberPath="Active">
+                <DataGridTemplateColumn Header="狀態" Width="2*" SortMemberPath="StatusText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding StatusText}" ToolTip="{Binding StatusText}">

@@ -84,7 +84,7 @@
                 <Button x:Name="MoveButton" Click="OnMove" Content="移動到…" />
                 <Button x:Name="DeleteButton" Click="OnDelete" Content="刪除" Style="{StaticResource DangerButton}" />
                 <Button x:Name="ShareButton" Click="OnShare" Content="分享…" />
-                <Button x:Name="PublicLinkButton" Click="OnLink" Content="建立公開連結…" />
+                <Button x:Name="PublicLinkButton" Click="OnLink" Content="建立連結…" />
             </WrapPanel>
         </StackPanel>
 
@@ -111,7 +111,7 @@
                     <MenuItem Header="刪除" Click="OnDelete" />
                     <Separator />
                     <MenuItem Header="分享…" Click="OnShare" />
-                    <MenuItem Header="建立公開連結…" Click="OnLink" />
+                    <MenuItem Header="建立連結…" Click="OnLink" />
                 </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
@@ -140,6 +140,13 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="類型" Width="150" SortMemberPath="TypeText">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding TypeText}" ToolTip="{Binding TypeText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTemplateColumn Header="修改時間" Width="150" SortMemberPath="Mtime">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
@@ -154,10 +161,10 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="分享狀態" Width="130" CanUserSort="False">
+                <DataGridTemplateColumn Header="分享狀態" Width="220" SortMemberPath="SharingText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <TextBlock Style="{StaticResource CellText}" Text="{Binding SharingText}" Foreground="{StaticResource AccentBrush}" />
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding SharingText}" ToolTip="{Binding SharingText}" Foreground="{StaticResource AccentBrush}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

@@ -25,9 +25,10 @@ internal static class Sharing
     public static void OfferLinkCopy(DependencyObject owner, Core.LinkInfo link)
     {
         var expiry = link.ExpiresAt is null ? "不會到期" : $"{link.ExpiresText} 到期";
+        var who = link.SignedIn ? "拿到這個網址、再用 Google 帳號登入的人" : "拿到這個網址的人不用登入";
         var lead = link.Editable
-            ? $"拿到這個網址的人不用登入，就能看、下載、上傳、刪除（資料夾最多放 {Core.Formatting.Bytes(link.QuotaBytes ?? 0)}）："
-            : "拿到這個網址的人不用登入，就能看與下載：";
+            ? $"{who}，就能看、下載、上傳、刪除（資料夾最多放 {Core.Formatting.Bytes(link.QuotaBytes ?? 0)}）："
+            : $"{who}，就能看與下載：";
         OfferCopy(owner, link.Url, $"已經建立 {link.PathText} 的公開連結（{expiry}）。", lead);
     }
 }

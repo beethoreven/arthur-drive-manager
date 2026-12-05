@@ -99,12 +99,31 @@ public sealed class LiveHostTests
                 ["web_url"] = "https://someone.github.io/",
             });
             var share = (await client.AddShareAsync("相片", "friend@example.com", "viewer")).Share;
+            var second = (await client.AddShareAsync("相片", "other@example.com", "viewer")).Share;
+            Assert.AreEqual(share.GroupId, second.GroupId, "同一個項目、同一個權限是同一筆");
+            Assert.AreEqual(share.Url, second.Url);
+            await client.SetPersonNameAsync("other@example.com", "另一位");
+            var grouped = (await client.SharesAsync()).Groups!.Single();
+            Assert.AreEqual("friend@example.com、另一位", grouped.MembersText);
+            var preview = await client.AddSharesAsync("相片", "x1@example.com,\n x2@example.com, bad, friend@example.com", "viewer", dryRun: true);
+            CollectionAssert.AreEqual(new[] { "x1@example.com", "x2@example.com" }, preview.Added);
+            CollectionAssert.AreEqual(new[] { "friend@example.com" }, preview.Already);
+            CollectionAssert.AreEqual(new[] { "bad" }, preview.Invalid);
+            var added = await client.AddSharesAsync("相片", "x1@example.com, x2@example.com", "viewer", dryRun: false);
+            Assert.AreEqual(share.Url, added.Url, "加進同一筆、同一條網址");
+            foreach (var extra in (await client.SharesAsync()).Shares.Where(s => s.Email.StartsWith("x", StringComparison.Ordinal)))
+            {
+                await client.RemoveShareAsync(extra.Id);
+            }
+            await client.RemoveShareAsync(second.Id);
             Assert.AreEqual("檢視", share.RoleText);
             Assert.AreEqual("編輯", (await client.SetShareRoleAsync(share.Id, "editor")).Share.RoleText);
             var shares = await client.SharesAsync();
             Assert.AreEqual("https://someone.github.io/", shares.WebUrl);
             var people = await client.PeopleAsync();
-            CollectionAssert.AreEqual(new[] { "me@example.com", "friend@example.com" }, people.People.Select(p => p.Email).ToArray());
+            CollectionAssert.AreEqual(
+                new[] { "me@example.com", "friend@example.com", "other@example.com" }, people.People.Select(p => p.Email).ToArray());
+            Assert.AreEqual("另一位", people.People[2].NameText);
             Assert.AreEqual("1 筆分享", people.People[1].StatusText);
             await client.SetPersonDisabledAsync("friend@example.com", true);
             Assert.IsTrue((await client.PeopleAsync()).People[1].Disabled);
@@ -113,9 +132,15 @@ public sealed class LiveHostTests
             Assert.IsNotNull(link.ExpiresAt);
             Assert.IsNull((await client.SetLinkExpiryAsync(link.Id, null)).Link.ExpiresAt);
             Assert.AreEqual("已停用", (await client.SetLinkEnabledAsync(link.Id, false)).Link.StatusText);
-            var inbox = (await client.AddLinkAsync("文件", null, "editor", 20L * 1024 * 1024)).Link;
-            Assert.IsTrue(inbox.Editable && inbox.QuotaBytes == 20L * 1024 * 1024 && inbox.UsedBytes > 0, inbox.PermissionText);
-            Assert.AreEqual("檢視", (await client.SetLinkPermissionAsync(inbox.Id, "viewer", null)).Link.PermissionText);
+            var publicEditor = await Assert.ThrowsExactlyAsync<AdminException>(
+                () => client.AddLinkAsync("文件", null, "editor", 20L * 1024 * 1024));
+            Assert.AreEqual(400, publicEditor.Status, "公開的連結不能編輯");
+            var inbox = (await client.AddLinkAsync("文件", null, "editor", 20L * 1024 * 1024, "signed_in")).Link;
+            Assert.IsTrue(inbox.Editable && inbox.SignedIn && inbox.QuotaBytes == 20L * 1024 * 1024 && inbox.UsedBytes > 0, inbox.PermissionText);
+            Assert.AreEqual(0, (await client.LinkVisitorsAsync(inbox.Id)).Visitors.Count);
+            var toPublic = (await client.SetLinkPermissionAsync(inbox.Id, "viewer", null, "public")).Link;
+            Assert.AreEqual("檢視", toPublic.PermissionText);
+            Assert.IsFalse(toPublic.SignedIn);
             await client.RemoveLinkAsync(inbox.Id);
             Assert.AreEqual(1, (await client.LinksAsync()).Links.Count);
             var listed = await client.FilesAsync("");
@@ -125,7 +150,13 @@ public sealed class LiveHostTests
             var deleted = await client.DeleteAsync("文件/b.txt");
             var trash = await client.TrashAsync();
             Assert.AreEqual(2, trash.Items.Count, "Expected the overwritten version and the deleted file in the trash.");
-            Assert.AreEqual(30, trash.RetentionDays);
+            Assert.AreEqual(0, trash.RetentionDays, "垃圾桶預設不自動清");
+            var gone = await client.DeletedAsync();
+            Assert.IsTrue(gone.Items.Any(item => item.Id == "trash:" + deleted.TrashId));
+            var deleteEvent = (await client.EventsAsync(action: "delete")).Events.First();
+            var restoredFromLog = await client.RestoreEventAsync(deleteEvent.Id, rename: false);
+            Assert.AreEqual("文件/b.txt", restoredFromLog.Path);
+            deleted = await client.DeleteAsync("文件/b.txt");
             CollectionAssert.AreEquivalent(new[] { "被新版本蓋掉", "刪除" }, trash.Items.Select(item => item.ReasonText).ToArray());
             await client.RestoreAsync(deleted.TrashId, null);
             Assert.AreEqual(1, (await client.TrashAsync()).Items.Count);
@@ -154,7 +185,7 @@ public sealed class LiveHostTests
             Assert.IsTrue(events.Events.Any(item => item.Action == "upload" && item.ActorText == "阿舍雲管理"));
             Assert.IsTrue(events.Events.All(item => item.ActionText.Length > 0 && item.AtText.Length > 0));
             var shareEvents = await client.EventsAsync(action: "share_add");
-            Assert.AreEqual(1, shareEvents.Events.Count);
+            Assert.AreEqual(4, shareEvents.Events.Count, "每加一個人記一筆（兩個單獨加的、一批兩個）");
             var checks = await client.ChecksAsync();
             Assert.IsTrue(checks.Items.Count >= 3);
             Assert.IsTrue(checks.Items.All(item => item.Mark.Length == 1 && item.Name.Length > 0));

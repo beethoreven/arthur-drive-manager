@@ -49,12 +49,28 @@ public sealed record UsageReport(
 
 public sealed record PublicInfo(bool Enabled, bool GoogleClientId, string? OwnerEmail, string? WebUrl);
 
-public sealed record EventItem(long Id, DateTimeOffset At, string Actor, string Action, string? Path, Dictionary<string, JsonElement>? Detail)
+public sealed record EventItem(
+    long Id, DateTimeOffset At, string Actor, string Action, string? Path, Dictionary<string, JsonElement>? Detail,
+    string? ActorName = null)
 {
     public string AtText => Formatting.LocalTime(At);
-    public string ActorText => Display.Actor(Actor);
+    /// <summary>操作者：有信箱的（網頁、不公開連結）顯示那個人的名字，信箱在提示文字（Actor）裡。</summary>
+    public string ActorText => Display.Actor(Actor, ActorName);
     public string ActionText => Display.EventAction(Action);
     public string DetailText => Display.EventDetail(Detail);
+    public bool FromExplorer => Actor == "explorer";
+
+    /// <summary>
+    /// 這一筆旁邊要不要給「救回」：刪除（經過阿舍雲或在檔案總管），以及蓋掉了舊版本的上傳。
+    /// 找不找得到對應的項目由服務判斷，找不到時會說明原因。
+    /// </summary>
+    public bool CanRestore => Action switch
+    {
+        "delete" => true,
+        "delete_many" => FromExplorer,
+        "upload" => Detail is not null && Detail.TryGetValue("trash_id", out var id) && id.ValueKind == JsonValueKind.String,
+        _ => false,
+    };
 }
 
 public sealed record CheckItem(string Name, bool? Ok, string Detail, string? Fix)
@@ -166,9 +182,21 @@ public sealed record AppRootCheck(string Root, int Items, List<AppRootOverlap> O
 
 // ---------------------------------------------------------------- 檔案
 
-public sealed record FileEntry(string Name, string Type, DateTimeOffset? Mtime, long? Size, int Shares, int Links)
+public sealed record FileEntry(
+    string Name,
+    string Type,
+    DateTimeOffset? Mtime,
+    long? Size,
+    int Shares,
+    int Links,
+    string? TypeName = null,
+    int PublicLinks = 0,
+    int SignedInLinks = 0,
+    List<string>? ShareNames = null)
 {
     public bool IsDir => Type == "dir";
+    /// <summary>檔案總管「類型」欄的那個字（服務算好的，例如「PDF 文件」）。舊版的服務沒給時自己猜一個。</summary>
+    public string TypeText => TypeName ?? (IsDir ? "資料夾" : "檔案");
     public string SizeText => IsDir ? "" : Formatting.Bytes(Size ?? 0);
     public string MtimeText => Formatting.LocalTime(Mtime);
     /// <summary>
@@ -176,7 +204,9 @@ public sealed record FileEntry(string Name, string Type, DateTimeOffset? Mtime, 
     /// 不用 E8B7：它在 Windows 10 是直立的資料夾，看起來像手機。
     /// </summary>
     public string Glyph => IsDir ? "\uF12B" : "\uE7C3";
-    public string SharingText => Display.SharingBadge(Shares, Links);
+    // 舊版的服務只給連結的總數（沒有分公開、不公開）：當成公開的。
+    public string SharingText =>
+        Display.SharingBadge(Shares, PublicLinks + SignedInLinks == 0 ? Links : PublicLinks, SignedInLinks, ShareNames);
 }
 
 public sealed record FolderListing(
@@ -207,15 +237,88 @@ public sealed record ShareInfo(
     DateTimeOffset? DisabledAt,
     string? DisabledReason,
     string? DisabledReasonText,
-    string? Url)
+    string? Url,
+    int? GroupId = null,
+    string? PersonName = null)
 {
+    /// <summary>顯示的名字：擁有者設的 > Google 登入時拿到的 > 信箱（服務算好的）。</summary>
+    public string Who => string.IsNullOrEmpty(PersonName) ? Email : PersonName;
     public string RoleText => Display.Role(Role);
     public string StatusText => Active ? "使用中" : $"已停用：{DisabledReasonText ?? DisabledReason}";
     public string PathText => "/" + Path;
     public string CreatedText => Formatting.LocalTime(CreatedAt);
 }
 
-public sealed record ShareList(List<ShareInfo> Shares, string? WebUrl);
+/// <summary>
+/// 一筆分享：同一個項目、同一個權限，對象可以有好幾個人，共用一條網址（#space=s&lt;組的編號&gt;）。
+/// 每個成員仍可以個別收回；移除最後一個人＝收回整筆。
+/// </summary>
+public sealed record ShareGroupInfo(
+    int? Id,
+    string Path,
+    string Name,
+    string Kind,
+    string Role,
+    string? Url,
+    DateTimeOffset CreatedAt,
+    bool Active,
+    string MembersText,
+    List<ShareInfo> Members)
+{
+    public string RoleText => Display.Role(Role);
+    public string PathText => "/" + Path;
+    public string CreatedText => Formatting.LocalTime(CreatedAt);
+    public string StatusText
+    {
+        get
+        {
+            if (Active) return "使用中";
+            var first = Members.FirstOrDefault();
+            return first is null ? "已停用" : $"已停用：{first.DisabledReasonText ?? first.DisabledReason}";
+        }
+    }
+    /// <summary>成員的名字與信箱（「對象」欄的提示文字）。</summary>
+    public string MembersDetail => string.Join("\n", Members.Select(m => m.Who == m.Email ? m.Email : $"{m.Who}（{m.Email}）"));
+}
+
+public sealed record ShareList(List<ShareInfo> Shares, string? WebUrl, List<ShareGroupInfo>? Groups = null);
+
+public sealed record ShareMove(string Email, string FromRole, string ToRole);
+
+/// <summary>一次加好幾個人的結果（預覽或正式送出）：會加入／改權限／格式不對／重複／已經在這一筆裡。</summary>
+public sealed record ShareBatchResult(
+    List<string> Added,
+    List<ShareMove> Moved,
+    List<string> Invalid,
+    List<string> Duplicates,
+    List<string> Already,
+    int? GroupId,
+    string? Url)
+{
+    public bool HasChanges => Added.Count + Moved.Count > 0;
+
+    /// <summary>送出前給人確認的說明（也用在送出後的報告）。</summary>
+    public string Summary
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (Added.Count > 0) parts.Add($"會加入（{Added.Count}）：\n{Lines(Added)}");
+            if (Moved.Count > 0)
+            {
+                parts.Add($"已經在這個項目的另一種權限裡，會改權限（{Moved.Count}）：\n" + Lines(
+                    Moved.Select(m => $"{m.Email}：從{Display.Role(m.FromRole)}改成{Display.Role(m.ToRole)}").ToList()));
+            }
+            if (Invalid.Count > 0) parts.Add($"格式不對，不加（{Invalid.Count}）：\n{Lines(Invalid)}");
+            if (Duplicates.Count > 0) parts.Add($"重複寫了，略過（{Duplicates.Count}）：\n{Lines(Duplicates)}");
+            if (Already.Count > 0) parts.Add($"已經在這一筆裡，略過（{Already.Count}）：\n{Lines(Already)}");
+            return string.Join("\n\n", parts);
+        }
+    }
+
+    private static string Lines(IReadOnlyList<string> items) =>
+        string.Join("\n", items.Take(15).Select(item => "・" + item)) + (items.Count > 15 ? $"\n…還有 {items.Count - 15} 個" : "");
+}
 
 public sealed record ShareResult(ShareInfo Share);
 
@@ -233,12 +336,17 @@ public sealed record PersonInfo(
     DateTimeOffset? LastLoginAt,
     List<ShareInfo> Shares,
     List<SessionInfo> Sessions,
-    bool IdentityBound = false)
+    bool IdentityBound = false,
+    string? DisplayName = null,
+    string? Label = null)
 {
-    public string Who => Owner ? $"{Email}（擁有者）" : Email;
+    /// <summary>顯示的名字：擁有者設的 > Google 登入時拿到的 > 信箱。</summary>
+    public string NameText => string.IsNullOrEmpty(Label) ? (string.IsNullOrEmpty(Name) ? Email : Name) : Label;
+    public string Who => Owner ? $"{NameText}（擁有者）" : NameText;
     public string StatusText => Disabled ? "已停用" : Owner ? "全部檔案" : $"{Shares.Count(s => s.Active)} 筆分享";
     public string LastLoginText => Formatting.LocalTime(LastLoginAt, "還沒登入過");
     public string SessionsText => Sessions.Count == 0 ? "沒有" : $"{Sessions.Count} 個裝置";
+    public int SessionCount => Sessions.Count;
 }
 
 public sealed record PeopleList(List<PersonInfo> People);
@@ -261,14 +369,19 @@ public sealed record LinkInfo(
     string Role = "viewer",
     long? QuotaBytes = null,
     long? UsedBytes = null,
-    bool CodeLost = false)
+    bool CodeLost = false,
+    string Access = "public",
+    bool Downgraded = false)
 {
     public string PathText => "/" + Path;
     public bool Editable => Role == "editor";
-    /// <summary>檢視，或「編輯（已用／上限）」：可以編輯的連結一定有資料夾的上限。</summary>
+    public bool SignedIn => Access == "signed_in";
+    /// <summary>公開（不用登入）或不公開（要登入）。</summary>
+    public string AccessText => Display.LinkAccess(Access);
+    /// <summary>檢視，或「編輯（已用／上限）」：可以編輯的連結一定有資料夾的上限（而且一定是不公開）。</summary>
     public string PermissionText => Editable
         ? $"編輯（{Formatting.Bytes(UsedBytes ?? 0)} / {Formatting.Bytes(QuotaBytes ?? 0)}）"
-        : "檢視";
+        : Downgraded ? "檢視（升級時從編輯降成檢視）" : "檢視";
     public string ExpiresText => ExpiresAt is null ? "不會到期" : Formatting.LocalTime(ExpiresAt);
     public string LastOpenedText => Formatting.LocalTime(LastOpenedAt, "還沒被打開過");
     public string StatusText => Active ? "使用中"
@@ -279,6 +392,15 @@ public sealed record LinkInfo(
 public sealed record LinkList(List<LinkInfo> Links, string? WebUrl);
 
 public sealed record LinkResult(LinkInfo Link);
+
+/// <summary>不公開的連結：誰（Google 帳號）打開過。只看還在活動紀錄裡的（90 天）。</summary>
+public sealed record LinkVisitor(string Email, DateTimeOffset FirstAt, DateTimeOffset LastAt, int Count, string? Name = null)
+{
+    public string Who => string.IsNullOrEmpty(Name) || Name == Email ? Email : $"{Name}（{Email}）";
+    public string Text => $"{Who}：{Count} 次，最後 {Formatting.LocalTime(LastAt)}（第一次 {Formatting.LocalTime(FirstAt)}）";
+}
+
+public sealed record LinkVisitors(List<LinkVisitor> Visitors);
 
 // ---------------------------------------------------------------- 垃圾桶與紀錄
 
@@ -293,5 +415,39 @@ public sealed record TrashItem(string Id, string OriginalPath, string Kind, long
 }
 
 public sealed record TrashReport(List<TrashItem> Items, int RetentionDays, string Folder);
+
+/// <summary>刪掉的東西：阿舍雲垃圾桶（source=trash）與 Windows 資源回收筒（source=recycle）合在一起的一項。</summary>
+public sealed record DeletedItem(
+    string Id,
+    string Source,
+    string SourceName,
+    string OriginalPath,
+    string Name,
+    string? Kind,
+    long Size,
+    DateTimeOffset DeletedAt,
+    string DeletedBy,
+    string Reason,
+    bool Restorable,
+    string? Problem)
+{
+    public bool InTrash => Source == "trash";
+    public string PathText => "/" + OriginalPath;
+    public string KindText => Kind switch { "dir" => "資料夾", "file" => "檔案", _ => "" };
+    public string SizeText => Formatting.Bytes(Size);
+    public string DeletedText => Formatting.LocalTime(DeletedAt);
+    public string WhoText => Display.Actor(DeletedBy);
+    public string ReasonText => Reason switch
+    {
+        "overwrite" => "被新版本蓋掉",
+        "explorer" => "在檔案總管刪除",
+        _ => "刪除",
+    };
+    public string StatusText => Restorable ? "" : Problem ?? "救不回來";
+}
+
+public sealed record DeletedReport(List<DeletedItem> Items, int RetentionDays, string TrashFolder, int TrashCount, long TrashSize);
+
+public sealed record RestoreResult(string Path, string Source, bool Renamed = false);
 
 public sealed record EventList(List<EventItem> Events);

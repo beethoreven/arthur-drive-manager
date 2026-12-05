@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using ArthurDriveManager.Core;
 using ArthurDriveManager.Infrastructure;
@@ -21,7 +23,29 @@ public partial class EventsPage : PageBase
         actions.AddRange(Display.KnownActions.OrderBy(pair => pair.Value, StringComparer.CurrentCulture));
         ActionBox.ItemsSource = actions;
         ActionBox.SelectedIndex = 0;
+        GridSorting.Enable(Items, "events", nameof(EventItem.Id), ListSortDirection.Descending);
         Items.ItemsSource = _items;
+        RestoreButton.IsEnabled = false;
+    }
+
+    private EventItem? Selected => Items.SelectedItem as EventItem;
+
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        RestoreButton.IsEnabled = Selected is { CanRestore: true };
+
+    private async void OnRestore(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { CanRestore: true } item) return;
+        var result = await Restoring.RunAsync(this, rename => Admin.RestoreEventAsync(item.Id, rename));
+        if (result is null) return;
+        await RunAsync(RefreshAsync);
+        FooterText.Text = $"已救回到 /{result.Path}";
+    }
+
+    private void OnExplorerOnly(object sender, RoutedEventArgs e)
+    {
+        ActorBox.Text = ExplorerOnly.IsChecked == true ? "檔案總管" : "";
+        OnFilter(sender, e);
     }
 
     public override async Task RefreshAsync()
@@ -39,9 +63,10 @@ public partial class EventsPage : PageBase
         _more = events.Count == PageSize;
         MoreButton.IsEnabled = _more;
         var filtered = _filter.Actor is not null || _filter.Action is not null || _filter.Text is not null;
+        // 只載入了最近的一批時，點標題排序只排已經載入的這些：寫清楚，免得以為是全部紀錄的順序。
         FooterText.Text = _items.Count == 0
             ? filtered ? "沒有符合的紀錄" : "還沒有紀錄"
-            : $"{_items.Count} 筆" + (_more ? "（還有更早的）" : "") + (filtered ? "，已篩選" : "");
+            : $"{_items.Count} 筆" + (_more ? "（還有更早的；點標題排序只排已經載入的這些）" : "") + (filtered ? "，已篩選" : "");
     }
 
     private async void OnMore(object sender, RoutedEventArgs e)
@@ -59,6 +84,7 @@ public partial class EventsPage : PageBase
     {
         var action = ActionBox.SelectedValue as string;
         _filter = (Inputs.EventActor(ActorBox.Text), string.IsNullOrEmpty(action) ? null : action, NullIfBlank(QueryBox.Text));
+        ExplorerOnly.IsChecked = _filter.Actor == "explorer";
         await RunAsync(RefreshAsync);
     }
 
@@ -66,6 +92,7 @@ public partial class EventsPage : PageBase
     {
         ActorBox.Text = QueryBox.Text = "";
         ActionBox.SelectedIndex = 0;
+        ExplorerOnly.IsChecked = false;
         _filter = (null, null, null);
         await RunAsync(RefreshAsync);
     }

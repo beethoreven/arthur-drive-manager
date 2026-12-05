@@ -59,7 +59,9 @@ public sealed class DisplayTests
     [DataRow("system", "系統")]
     [DataRow("anonymous", "未登入的請求")]
     [DataRow("web:friend@gmail.com", "friend@gmail.com（網頁）")]
-    [DataRow("link:12", "公開連結 #12")]
+    [DataRow("link:12", "連結 #12")]
+    [DataRow("link:12:visitor@gmail.com", "visitor@gmail.com（經由連結 #12）")]
+    [DataRow("explorer", "你（在檔案總管）")]
     [DataRow("app:diary", "程式 diary")]
     [DataRow("something-new", "something-new")]
     public void Actors(string actor, string expected)
@@ -79,6 +81,8 @@ public sealed class DisplayTests
             "app_add", "app_enable", "app_disable", "app_rotate_key", "app_remove",
             "person_disable", "person_enable", "sessions_revoke", "session_revoke",
             "login", "rejected", "preview", "download",
+            "restore_backup", "add", "modify", "add_many", "delete_many", "explorer_missed", "first_login",
+            "link_downgraded", "link_permission", "identity_reset",
         ];
         foreach (var action in actions)
         {
@@ -114,7 +118,8 @@ public sealed class DisplayTests
     {
         Assert.AreEqual("", Display.SharingBadge(0, 0));
         Assert.AreEqual("分享 2", Display.SharingBadge(2, 0));
-        Assert.AreEqual("分享 1・連結 3", Display.SharingBadge(1, 3));
+        Assert.AreEqual("公開 3・分享 1", Display.SharingBadge(1, 3));
+        Assert.AreEqual("公開 1・不公開 2・分享 1", Display.SharingBadge(1, 1, 2), "三層：公開、不公開、隱私（分享）");
     }
 
     [TestMethod]
@@ -175,6 +180,7 @@ public sealed class InputsTests
     [DataRow("阿舍雲管理", "admin")]
     [DataRow("系統", "system")]
     [DataRow("未登入", "anonymous")]
+    [DataRow("檔案總管", "explorer")]
     [DataRow("Friend@Gmail.com", "web:friend@gmail.com")]
     [DataRow("#5", "link:5")]
     [DataRow("diary", "app:diary")]

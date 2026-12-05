@@ -22,6 +22,9 @@ public partial class FilesPage : PageBase
     public FilesPage(AppServices services) : base(services)
     {
         InitializeComponent();
+        // 資料夾一律在前面（遞增、遞減都一樣），同樣的值照名稱 A→Z：跟網頁的 sortEntries 同一套規則。
+        GridSorting.Enable(Entries, "files", nameof(FileEntry.Name), group: item => item is FileEntry { IsDir: true } ? 0 : 1,
+            tieBreakMember: nameof(FileEntry.Name));
         UpdateButtons();
     }
 
@@ -233,9 +236,9 @@ public partial class FilesPage : PageBase
         if (Selected is not { } entry || _upload is not null) return;
         var what = entry.IsDir ? $"資料夾「{entry.Name}」和裡面的所有東西" : $"「{entry.Name}」";
         var sharing = entry.IsDir
-            ? "\n\n指到它或它裡面的分享與公開連結會自動停用。"
-            : entry.Shares + entry.Links > 0 ? "\n\n指到它的分享與公開連結會自動停用。" : "";
-        if (!Ui.ConfirmDanger(this, $"把{what}移到垃圾桶？{sharing}\n\n之後可以在「垃圾桶」頁救回。")) return;
+            ? "\n\n指到它或它裡面的分享與連結會自動停用。"
+            : entry.Shares + entry.Links > 0 ? "\n\n指到它的分享與連結會自動停用。" : "";
+        if (!Ui.ConfirmDanger(this, $"把{what}移到垃圾桶？{sharing}\n\n之後可以在「刪掉的東西」頁救回。")) return;
         if (await RunAsync(() => Admin.DeleteAsync(CloudPathOf(entry)))) await LoadAsync(_path);
     }
 
@@ -244,12 +247,12 @@ public partial class FilesPage : PageBase
         if (Selected is not { } entry || _upload is not null) return;
         var answer = ShareDialog.Ask(this, CloudPathOf(entry));
         if (answer is null) return;
-        ShareResult? result = null;
-        if (!await RunAsync(async () => result = await Admin.AddShareAsync(answer.Path, answer.Email, answer.Role))) return;
+        var result = await ShareBatch.RunAsync(this, Admin, answer.Path, answer.Email, answer.Role);
+        if (result is null) return;
         await LoadAsync(_path, entry.Name);
         Sharing.OfferCopy(
-            this, result!.Share.Url,
-            $"已經把 /{answer.Path} 開給 {answer.Email}（{Display.Role(answer.Role)}）。",
+            this, result.Url,
+            $"已經加進 /{answer.Path}（{Display.Role(answer.Role)}）這一筆分享。同一個項目、同一個權限的人共用這一條網址。",
             "對方打開這個網址、用自己的 Google 帳號登入：");
     }
 
@@ -259,7 +262,8 @@ public partial class FilesPage : PageBase
         var answer = LinkDialog.AskNew(this, CloudPathOf(entry), isFile: entry.Type != "dir");
         if (answer is null) return;
         LinkResult? result = null;
-        if (!await RunAsync(async () => result = await Admin.AddLinkAsync(answer.Path, answer.Days, answer.Role, answer.QuotaBytes))) return;
+        if (!await RunAsync(async () =>
+                result = await Admin.AddLinkAsync(answer.Path, answer.Days, answer.Role, answer.QuotaBytes, answer.Access))) return;
         await LoadAsync(_path, entry.Name);
         Sharing.OfferLinkCopy(this, result!.Link);
     }

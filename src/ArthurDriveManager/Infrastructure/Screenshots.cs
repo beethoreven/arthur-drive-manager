@@ -106,9 +106,11 @@ internal static class Screenshots
             await Quietly(() => admin.UploadAsync(path, local, overwrite: false));
         }
         await Quietly(() => admin.AddShareAsync("相片", "friend@example.com", "viewer"));
+        await Quietly(() => admin.AddShareAsync("相片", "cousin@example.com", "viewer"));
+        await Quietly(() => admin.SetPersonNameAsync("cousin@example.com", "表妹"));
         await Quietly(() => admin.AddShareAsync("文件", "family@example.com", "editor"));
         await Quietly(() => admin.AddLinkAsync("相片/海邊.jpg", 30));
-        await Quietly(() => admin.AddLinkAsync("相片", 30, "editor", 1L << 30));
+        await Quietly(() => admin.AddLinkAsync("相片", 30, "editor", 1L << 30, "signed_in"));
         await Quietly(() => admin.DeleteAsync("舊的草稿.txt"));
     }
 

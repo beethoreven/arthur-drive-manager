@@ -9,8 +9,10 @@ public partial class ShareDialog : Window
     private ShareDialog()
     {
         InitializeComponent();
+        FormatHint.Text = ShareBatch.FormatHint;
     }
 
+    /// <summary>Email：一個或好幾個信箱（半形逗號分隔），原樣交給服務檢查。</summary>
     public sealed record Answer(string Path, string Email, string Role);
 
     public static Answer? Ask(DependencyObject owner, string path)

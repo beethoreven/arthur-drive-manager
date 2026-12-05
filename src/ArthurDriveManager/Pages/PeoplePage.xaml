@@ -13,30 +13,38 @@
         <StackPanel Grid.Row="0">
             <TextBlock Style="{StaticResource PageTitle}" Text="人員" />
             <TextBlock Style="{StaticResource PageSubtitle}"
-                       Text="用 Google 帳號登入過網頁、或被分享過的人。可以看每個人碰得到什麼、在哪些裝置上登入中，也可以把整個人停用。" />
+                       Text="用 Google 帳號登入過網頁、或被分享過的人。可以替每個人取名字（各頁都顯示這個名字，沒取的顯示 Google 給的名字或信箱），看每個人碰得到什麼、在哪些裝置上登入中，也可以把整個人停用。" />
         </StackPanel>
 
         <WrapPanel Grid.Row="1" Style="{StaticResource Toolbar}">
+            <Button x:Name="EditButton" Click="OnEdit" Content="編輯…" ToolTip="改這個人的名字" />
             <Button Click="OnRefresh" Content="重新整理" />
         </WrapPanel>
 
         <DataGrid Grid.Row="2" x:Name="Items" SelectionChanged="OnSelectionChanged">
             <DataGrid.Columns>
-                <DataGridTemplateColumn Header="帳號" Width="3*" SortMemberPath="Email">
+                <DataGridTemplateColumn Header="名字" Width="2*" SortMemberPath="NameText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <TextBlock Style="{StaticResource CellText}" Text="{Binding Who}" />
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding Who}" ToolTip="{Binding Email}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="名稱" Width="2*" SortMemberPath="Name">
+                <DataGridTemplateColumn Header="帳號" Width="3*" SortMemberPath="Email">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding Email}" ToolTip="{Binding Email}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Google 給的名字" Width="2*" SortMemberPath="Name">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding Name}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="能碰到的" Width="110">
+                <DataGridTemplateColumn Header="能碰到的" Width="110" SortMemberPath="StatusText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding StatusText}">
@@ -60,7 +68,7 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="登入中" Width="90">
+                <DataGridTemplateColumn Header="登入中" Width="90" SortMemberPath="SessionCount">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding SessionsText}" />

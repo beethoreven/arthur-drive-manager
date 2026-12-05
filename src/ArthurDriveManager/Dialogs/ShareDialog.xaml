@@ -9,7 +9,9 @@
         <TextBlock Style="{StaticResource Label}" Text="要分享的檔案或資料夾（雲端資料夾裡的位置）" />
         <TextBox x:Name="PathBox" />
         <TextBlock Style="{StaticResource Label}" Text="對方的 Google 帳號（Gmail）" Margin="0,14,0,4" />
-        <TextBox x:Name="EmailBox" />
+        <TextBox x:Name="EmailBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="140"
+                 VerticalScrollBarVisibility="Auto" />
+        <TextBlock x:Name="FormatHint" Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,4,0,0" />
         <TextBlock Style="{StaticResource Label}" Text="權限" Margin="0,14,0,4" />
         <RadioButton x:Name="ViewerRadio" GroupName="Role" IsChecked="True">
             <TextBlock><Run Text="檢視" FontWeight="SemiBold" /><Run Text="：看清單、預覽、下載" /></TextBlock>
@@ -18,7 +20,7 @@
             <TextBlock><Run Text="編輯" FontWeight="SemiBold" /><Run Text="：再加上傳新檔、覆蓋、刪除（被刪、被蓋掉的舊檔進垃圾桶）" /></TextBlock>
         </RadioButton>
         <TextBlock Style="{StaticResource Secondary}" Margin="0,12,0,0"
-                   Text="阿舍雲不寄通知信：建立後複製網頁網址，自己傳給對方。對方用這個 Google 帳號登入網頁後，只看得到這個項目。" />
+                   Text="同一個項目、同一個權限的人會加進同一筆、共用一條網址；送出前會先列出結果給你確認。阿舍雲不寄通知信：建立後複製網頁網址，自己傳給對方。對方用這個 Google 帳號登入網頁後，只看得到這個項目。" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
             <Button Content="分享" Style="{StaticResource AccentButton}" IsDefault="True" Click="OnOk" MinWidth="88" />
             <Button Content="取消" IsCancel="True" MinWidth="88" Margin="0,0,0,8" />

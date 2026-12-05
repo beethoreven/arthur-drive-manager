@@ -15,12 +15,16 @@ public sealed record AdminEndpoint(int Port, string Token)
 /// <summary>管理入口回報的錯誤，或連不上管理入口。</summary>
 public sealed class AdminException : Exception
 {
-    public AdminException(int? status, string code, string message, Exception? inner = null)
+    public AdminException(int? status, string code, string message, Exception? inner = null, string? suggestedName = null)
         : base(message, inner)
     {
         Status = status;
         Code = code;
+        SuggestedName = suggestedName;
     }
+
+    /// <summary>救回時原位置已經有同名的項目（exists）：服務建議的新名稱，例如「報告 (救回).docx」。</summary>
+    public string? SuggestedName { get; }
 
     /// <summary>HTTP 狀態碼；根本沒拿到回應（服務沒在執行、連不上、逾時）時是 null。</summary>
     public int? Status { get; }
@@ -190,6 +194,14 @@ public sealed class AdminClient : IDisposable
     public Task<ShareResult> AddShareAsync(string path, string email, string role, CancellationToken ct = default) =>
         SendAsync<ShareResult>(HttpMethod.Post, "/admin/v1/shares", new { path, email, role }, ct: ct);
 
+    /// <summary>
+    /// 一次把好幾個人加進「這個項目、這個權限」那一筆。emails 用半形逗號分隔。dryRun 時只算會怎樣、不寫入；
+    /// 正式送出時服務全部檢查過才在一個交易裡寫入。
+    /// </summary>
+    public Task<ShareBatchResult> AddSharesAsync(string path, string emails, string role, bool dryRun, CancellationToken ct = default) =>
+        SendAsync<ShareBatchResult>(
+            HttpMethod.Post, "/admin/v1/shares/batch", new { path, emails, role, dry_run = dryRun }, ct: ct);
+
     public Task<ShareResult> SetShareRoleAsync(int id, string role, CancellationToken ct = default) =>
         SendAsync<ShareResult>(HttpMethod.Patch, $"/admin/v1/shares/{id}", new { role }, ct: ct);
 
@@ -205,6 +217,10 @@ public sealed class AdminClient : IDisposable
     public Task<JsonElement> SetPersonDisabledAsync(string email, bool disabled, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Post, $"/admin/v1/people/{Segment(email)}/{(disabled ? "disable" : "enable")}", ct: ct);
 
+    /// <summary>改這個人的名字（擁有者自己設的；空的＝不設，改顯示 Google 給的名字或信箱）。</summary>
+    public Task<JsonElement> SetPersonNameAsync(string email, string? name, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Patch, $"/admin/v1/people/{Segment(email)}", new { display_name = name }, ct: ct);
+
     public Task<JsonElement> SignOutEverywhereAsync(string email, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Delete, $"/admin/v1/people/{Segment(email)}/sessions", ct: ct);
 
@@ -218,18 +234,29 @@ public sealed class AdminClient : IDisposable
     public Task<LinkList> LinksAsync(CancellationToken ct = default) =>
         SendAsync<LinkList>(HttpMethod.Get, "/admin/v1/links", ct: ct);
 
-    /// <summary>建立公開連結。days 是幾天後到期；null 代表不會到期。</summary>
-    /// <summary>role 是 viewer 或 editor；editor 只給資料夾，而且一定要有 quotaBytes（資料夾的上限）。</summary>
+    /// <summary>
+    /// 建立連結。days 是幾天後到期；null 代表不會到期。access 是 public（公開，不用登入，一定只能檢視）或
+    /// signed_in（不公開，拿到連結再用 Google 帳號登入）。role 是 viewer 或 editor；editor 只給不公開的資料夾，
+    /// 而且一定要有 quotaBytes（資料夾的上限）。
+    /// </summary>
     public Task<LinkResult> AddLinkAsync(
-        string path, int? days, string role = "viewer", long? quotaBytes = null, CancellationToken ct = default) =>
+        string path, int? days, string role = "viewer", long? quotaBytes = null, string access = "public",
+        CancellationToken ct = default) =>
         SendAsync<LinkResult>(
             HttpMethod.Post, "/admin/v1/links",
-            new { path, expires_days = days, role, quota_bytes = role == "editor" ? quotaBytes : null }, ct: ct);
+            new { path, expires_days = days, role, quota_bytes = role == "editor" ? quotaBytes : null, access }, ct: ct);
 
-    public Task<LinkResult> SetLinkPermissionAsync(int id, string role, long? quotaBytes, CancellationToken ct = default) =>
+    /// <summary>一起改公開／不公開與權限（改成公開時權限要是檢視）。</summary>
+    public Task<LinkResult> SetLinkPermissionAsync(
+        int id, string role, long? quotaBytes, string? access = null, CancellationToken ct = default) =>
         SendAsync<LinkResult>(
             HttpMethod.Patch, $"/admin/v1/links/{id}",
-            new { role, quota_bytes = role == "editor" ? quotaBytes : null }, ct: ct);
+            access is null
+                ? new { role, quota_bytes = role == "editor" ? quotaBytes : null }
+                : (object)new { role, quota_bytes = role == "editor" ? quotaBytes : null, access }, ct: ct);
+
+    public Task<LinkVisitors> LinkVisitorsAsync(int id, CancellationToken ct = default) =>
+        SendAsync<LinkVisitors>(HttpMethod.Get, $"/admin/v1/links/{id}/visitors", ct: ct);
 
     public Task<LinkResult> SetLinkEnabledAsync(int id, bool enabled, CancellationToken ct = default) =>
         SendAsync<LinkResult>(HttpMethod.Post, $"/admin/v1/links/{id}/{(enabled ? "enable" : "disable")}", ct: ct);
@@ -254,6 +281,18 @@ public sealed class AdminClient : IDisposable
 
     public Task<JsonElement> EmptyTrashAsync(CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Post, "/admin/v1/trash/empty", timeout: LongTimeout, ct: ct);
+
+    /// <summary>刪掉的東西：阿舍雲垃圾桶與 Windows 資源回收筒（原本在雲端資料夾裡的）合在一起。</summary>
+    public Task<DeletedReport> DeletedAsync(CancellationToken ct = default) =>
+        SendAsync<DeletedReport>(HttpMethod.Get, "/admin/v1/deleted", ct: ct);
+
+    /// <summary>救回一項。原位置已經有同名的項目時：rename=false 丟 exists（附建議的新名稱），true 就用那個名稱救回。</summary>
+    public Task<RestoreResult> RestoreDeletedAsync(string id, bool rename, CancellationToken ct = default) =>
+        SendAsync<RestoreResult>(HttpMethod.Post, "/admin/v1/deleted/restore", new { id, rename }, ct: ct);
+
+    /// <summary>從活動紀錄的一筆刪除（或蓋掉舊版本的上傳）救回。找不到對應的項目時，服務會說明原因（代碼 gone）。</summary>
+    public Task<RestoreResult> RestoreEventAsync(long eventId, bool rename, CancellationToken ct = default) =>
+        SendAsync<RestoreResult>(HttpMethod.Post, $"/admin/v1/events/{eventId}/restore", new { rename }, ct: ct);
 
     public Task<UsageReport> RescanAsync(CancellationToken ct = default) =>
         SendAsync<UsageReport>(HttpMethod.Post, "/admin/v1/usage/rescan", timeout: LongTimeout, ct: ct);
@@ -376,7 +415,10 @@ public sealed class AdminClient : IDisposable
                 && root.TryGetProperty("error", out var code) && code.ValueKind == JsonValueKind.String
                 && root.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.String)
             {
-                return new AdminException(status, code.GetString()!, message.GetString()!);
+                var suggested = root.TryGetProperty("suggested_name", out var name) && name.ValueKind == JsonValueKind.String
+                    ? name.GetString()
+                    : null;
+                return new AdminException(status, code.GetString()!, message.GetString()!, suggestedName: suggested);
             }
         }
         catch (JsonException)

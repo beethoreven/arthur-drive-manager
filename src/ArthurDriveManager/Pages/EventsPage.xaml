@@ -13,7 +13,7 @@
         <StackPanel Grid.Row="0">
             <TextBlock Style="{StaticResource PageTitle}" Text="紀錄" />
             <TextBlock Style="{StaticResource PageSubtitle}"
-                       Text="誰在什麼時候做了什麼：上傳、刪除、登入、被拒絕、連結被打開、你在這裡做的修改。保留 90 天。" />
+                       Text="誰在什麼時候做了什麼：上傳、刪除、登入、被拒絕、連結被打開、你在這裡與在檔案總管做的修改。保留 90 天。刪除的那一筆可以直接救回。" />
         </StackPanel>
 
         <!-- 篩選 -->
@@ -26,37 +26,40 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Text="誰" VerticalAlignment="Center" Margin="0,0,8,0" />
             <TextBox Grid.Column="1" x:Name="ActorBox" KeyDown="OnFilterKeyDown"
-                     ToolTip="程式名稱、Google 帳號、#連結編號，或「阿舍雲管理」「系統」「未登入」" />
+                     ToolTip="程式名稱、Google 帳號、#連結編號，或「阿舍雲管理」「系統」「未登入」「檔案總管」" />
             <TextBlock Grid.Column="2" Text="做什麼" VerticalAlignment="Center" Margin="16,0,8,0" />
             <ComboBox Grid.Column="3" x:Name="ActionBox" DisplayMemberPath="Value" SelectedValuePath="Key" />
             <TextBlock Grid.Column="4" Text="位置或內容" VerticalAlignment="Center" Margin="16,0,8,0" />
             <TextBox Grid.Column="5" x:Name="QueryBox" KeyDown="OnFilterKeyDown" />
-            <StackPanel Grid.Column="6" Orientation="Horizontal" Margin="8,0,0,0">
+            <CheckBox Grid.Column="6" x:Name="ExplorerOnly" Content="只看檔案總管" VerticalAlignment="Center" Margin="12,0,0,0"
+                      Click="OnExplorerOnly" ToolTip="只看你直接在檔案總管做的改動（新增、修改、改名、移動、刪除）" />
+            <StackPanel Grid.Column="7" Orientation="Horizontal" Margin="8,0,0,0">
                 <Button Style="{StaticResource AccentButton}" Content="篩選" Click="OnFilter" Margin="0,0,8,0" />
                 <Button Content="清除" Click="OnClearFilter" Margin="0" />
             </StackPanel>
         </Grid>
 
-        <DataGrid Grid.Row="2" x:Name="Items" CanUserSortColumns="False">
+        <DataGrid Grid.Row="2" x:Name="Items" SelectionChanged="OnSelectionChanged">
             <DataGrid.Columns>
-                <DataGridTemplateColumn Header="時間" Width="120">
+                <DataGridTemplateColumn Header="時間" Width="120" SortMemberPath="Id">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding AtText}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="誰" Width="2*">
+                <DataGridTemplateColumn Header="誰" Width="2*" SortMemberPath="ActorText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellText}" Text="{Binding ActorText}" ToolTip="{Binding Actor}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="做什麼" Width="130">
+                <DataGridTemplateColumn Header="做什麼" Width="130" SortMemberPath="ActionText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding ActionText}">
@@ -66,6 +69,9 @@
                                             <DataTrigger Binding="{Binding Action}" Value="rejected">
                                                 <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding Action}" Value="explorer_missed">
+                                                <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
@@ -73,14 +79,14 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="位置" Width="2*">
+                <DataGridTemplateColumn Header="位置" Width="2*" SortMemberPath="Path">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellText}" Text="{Binding Path}" ToolTip="{Binding Path}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="細節" Width="3*">
+                <DataGridTemplateColumn Header="細節" Width="3*" SortMemberPath="DetailText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding DetailText}" ToolTip="{Binding DetailText}" />
@@ -92,6 +98,8 @@
 
         <DockPanel Grid.Row="3" Margin="0,8,0,0">
             <Button DockPanel.Dock="Right" x:Name="MoreButton" Content="載入更早的" Click="OnMore" Margin="0" />
+            <Button DockPanel.Dock="Right" x:Name="RestoreButton" Content="救回這一筆刪掉的" Click="OnRestore" Margin="0,0,8,0"
+                    ToolTip="選一筆刪除（或蓋掉了舊版本的上傳），救回那個項目" />
             <TextBlock x:Name="FooterText" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
         </DockPanel>
     </Grid>

@@ -11,20 +11,22 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Style="{StaticResource PageTitle}" Text="垃圾桶" />
+            <TextBlock Style="{StaticResource PageTitle}" Text="刪掉的東西" />
             <TextBlock x:Name="Subtitle" Style="{StaticResource PageSubtitle}"
-                       Text="在阿舍雲管理、網頁、程式裡刪掉或被新版本蓋掉的項目。直接用檔案總管刪的在 Windows 的資源回收筒，不在這裡。" />
+                       Text="不管從哪裡刪的都在這裡：經過阿舍雲刪掉或被新版本蓋掉的（阿舍雲垃圾桶），以及在檔案總管刪掉的（Windows 資源回收筒裡、原本在雲端資料夾的）。" />
         </StackPanel>
 
         <WrapPanel Grid.Row="1" Style="{StaticResource Toolbar}">
             <Button x:Name="RestoreButton" Style="{StaticResource AccentButton}" Click="OnRestore" Content="救回" />
-            <Button x:Name="PurgeButton" Click="OnPurge" Content="永久刪除" Style="{StaticResource DangerButton}" />
-            <Button x:Name="EmptyButton" Click="OnEmpty" Content="清空垃圾桶" Style="{StaticResource DangerButton}" />
-            <Button Click="OnOpenFolder" Content="在檔案總管開啟" ToolTip="垃圾桶就在雲端資料夾裡隱藏的 .arthur-drive\trash" />
+            <Button x:Name="PurgeButton" Click="OnPurge" Content="永久刪除" Style="{StaticResource DangerButton}"
+                    ToolTip="只能永久刪除阿舍雲垃圾桶裡的；資源回收筒裡的請在 Windows 的資源回收筒處理" />
+            <Button x:Name="EmptyButton" Click="OnEmpty" Content="清空阿舍雲垃圾桶" Style="{StaticResource DangerButton}"
+                    ToolTip="只清阿舍雲的垃圾桶，不動 Windows 的資源回收筒" />
+            <Button Click="OnOpenFolder" Content="在檔案總管開啟垃圾桶" ToolTip="阿舍雲的垃圾桶就在雲端資料夾裡隱藏的 .arthur-drive\trash" />
             <Button Click="OnRefresh" Content="重新整理" />
         </WrapPanel>
 
-        <DataGrid Grid.Row="2" x:Name="Items" SelectionChanged="OnSelectionChanged">
+        <DataGrid Grid.Row="2" x:Name="Items" SelectionChanged="OnSelectionChanged" MouseDoubleClick="OnDoubleClick">
             <DataGrid.Columns>
                 <DataGridTemplateColumn Header="原本的位置" Width="3*" SortMemberPath="OriginalPath">
                     <DataGridTemplateColumn.CellTemplate>
@@ -33,7 +35,7 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="類型" Width="64" SortMemberPath="Kind">
+                <DataGridTemplateColumn Header="類型" Width="64" SortMemberPath="KindText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding KindText}" />
@@ -47,30 +49,45 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="什麼時候" Width="120" SortMemberPath="DeletedAt">
+                <DataGridTemplateColumn Header="刪除時間" Width="120" SortMemberPath="DeletedAt">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding DeletedText}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="誰" Width="2*" SortMemberPath="DeletedBy">
+                <DataGridTemplateColumn Header="誰刪的" Width="2*" SortMemberPath="WhoText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding WhoText}" ToolTip="{Binding WhoText}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="原因" Width="110" SortMemberPath="Reason">
+                <DataGridTemplateColumn Header="原因" Width="110" SortMemberPath="ReasonText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding ReasonText}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="在哪裡" Width="140" SortMemberPath="SourceName">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding SourceName}" ToolTip="{Binding StatusText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="狀態" Width="2*" SortMemberPath="StatusText">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding StatusText}" ToolTip="{Binding StatusText}"
+                                       Foreground="{StaticResource DangerBrush}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
 
-        <TextBlock Grid.Row="3" x:Name="FooterText" Style="{StaticResource Secondary}" Margin="0,8,0,0" />
+        <TextBlock Grid.Row="3" x:Name="FooterText" Style="{StaticResource Secondary}" Margin="0,8,0,0" TextWrapping="Wrap" />
     </Grid>
 </local:PageBase>

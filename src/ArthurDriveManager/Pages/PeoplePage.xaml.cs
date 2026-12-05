@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using ArthurDriveManager.Core;
+using ArthurDriveManager.Dialogs;
 using ArthurDriveManager.Infrastructure;
 
 namespace ArthurDriveManager.Pages;
@@ -10,6 +11,8 @@ public partial class PeoplePage : PageBase
     public PeoplePage(AppServices services) : base(services)
     {
         InitializeComponent();
+        GridSorting.Enable(Items, "people", tieBreakMember: "Email");
+        EditButton.IsEnabled = false;
     }
 
     private PersonInfo? Selected => Items.SelectedItem as PersonInfo;
@@ -28,13 +31,15 @@ public partial class PeoplePage : PageBase
 
     private void ShowDetail()
     {
+        EditButton.IsEnabled = Selected is not null;
         if (Selected is not { } person)
         {
             DetailCard.Visibility = Visibility.Collapsed;
             return;
         }
         DetailCard.Visibility = Visibility.Visible;
-        DetailTitle.Text = person.Disabled ? $"{person.Who}（已停用）" : person.Who;
+        var title = person.NameText == person.Email ? person.Who : $"{person.Who}　{person.Email}";
+        DetailTitle.Text = person.Disabled ? $"{title}（已停用）" : title;
         DisableButton.Visibility = person.Owner ? Visibility.Collapsed : Visibility.Visible;
         DisableButton.Content = person.Disabled ? "啟用帳號" : "停用帳號";
         DisableButton.Style = (Style)FindResource(person.Disabled ? "BaseButton" : "DangerButton");
@@ -48,6 +53,18 @@ public partial class PeoplePage : PageBase
     }
 
     private async void OnRefresh(object sender, RoutedEventArgs e) => await RunAsync(RefreshAsync);
+
+    private async void OnEdit(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } person) return;
+        var name = InputDialog.Ask(
+            this, $"編輯：{person.Email}", "名字", person.DisplayName ?? "",
+            hint: "各頁顯示這個人時用這個名字。空著＝不設，改顯示 Google 登入時給的名字" +
+                  (string.IsNullOrEmpty(person.Name) ? "（還沒有）或信箱。" : $"（{person.Name}）。"),
+            okText: "儲存", allowEmpty: true);
+        if (name is null) return;
+        if (await RunAsync(() => Admin.SetPersonNameAsync(person.Email, name.Trim().Length == 0 ? null : name.Trim()))) await RefreshAsync();
+    }
 
     private async void OnToggleDisabled(object sender, RoutedEventArgs e)
     {

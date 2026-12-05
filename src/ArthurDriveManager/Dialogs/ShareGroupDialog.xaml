@@ -1,0 +1,59 @@
+<Window x:Class="ArthurDriveManager.Dialogs.ShareGroupDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="分享的細節" Width="720" Height="460" ResizeMode="CanResizeWithGrip" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="White" FontFamily="{StaticResource UiFont}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Grid Margin="24,20,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="Heading" Grid.Row="0" Style="{StaticResource CardTitle}" FontSize="17" />
+        <TextBlock x:Name="Explain" Grid.Row="1" Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="這一筆的對象。大家共用同一條網址；移除一個人只影響他，移除最後一個人等於收回整筆分享。" />
+        <WrapPanel Grid.Row="2" Margin="0,0,0,6">
+            <Button Click="OnAddPerson" Content="加人…" Style="{StaticResource AccentButton}" />
+            <Button x:Name="RemoveButton" Click="OnRemovePerson" Content="移除" Style="{StaticResource DangerButton}" />
+        </WrapPanel>
+        <DataGrid Grid.Row="3" x:Name="Members" SelectionChanged="OnSelectionChanged">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="名字" Width="2*" SortMemberPath="Who">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding Who}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="信箱" Width="3*" SortMemberPath="Email">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding Email}" ToolTip="{Binding Email}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="狀態" Width="2*" SortMemberPath="StatusText">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellText}" Text="{Binding StatusText}" ToolTip="{Binding StatusText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="建立" Width="120" SortMemberPath="CreatedAt">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding CreatedText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+        <DockPanel Grid.Row="4" Margin="0,12,0,0">
+            <Button DockPanel.Dock="Right" Content="關閉" IsCancel="True" MinWidth="88" Margin="0" />
+            <TextBlock x:Name="FooterText" Style="{StaticResource Secondary}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        </DockPanel>
+    </Grid>
+</Window>

@@ -12,11 +12,18 @@ public static class Display
         ["mkdir"] = "建資料夾",
         ["rename"] = "改名",
         ["move"] = "移動",
-        ["restore"] = "從垃圾桶救回",
+        ["restore"] = "救回",
         ["purge"] = "永久刪除",
         ["empty_trash"] = "清空垃圾桶",
         ["setup"] = "設定雲端資料夾",
-        ["restore"] = "從備份還原",
+        ["restore_backup"] = "從備份還原",
+        ["add"] = "新增",
+        ["modify"] = "修改",
+        ["add_many"] = "新增很多個項目",
+        ["delete_many"] = "刪除很多個項目",
+        ["explorer_missed"] = "這段期間的改動沒有記到",
+        ["first_login"] = "第一次登入",
+        ["link_downgraded"] = "升級時連結降成檢視",
         ["settings"] = "改設定",
         ["schedule"] = "改清醒時段",
         ["keep_awake"] = "保持清醒",
@@ -34,14 +41,14 @@ public static class Display
         ["share_remove"] = "收回分享",
         ["share_reapply"] = "重新套用分享",
         ["share_disabled"] = "分享自動停用",
-        ["link_add"] = "建立公開連結",
-        ["link_disable"] = "停用公開連結",
-        ["link_expiry"] = "改公開連結的到期日",
-        ["link_permission"] = "改公開連結的權限",
-        ["link_remove"] = "刪除公開連結",
-        ["link_reapply"] = "重新啟用公開連結",
-        ["link_disabled"] = "公開連結自動停用",
-        ["link_open"] = "打開公開連結",
+        ["link_add"] = "建立連結",
+        ["link_disable"] = "停用連結",
+        ["link_expiry"] = "改連結的到期日",
+        ["link_permission"] = "改連結的權限",
+        ["link_remove"] = "刪除連結",
+        ["link_reapply"] = "重新啟用連結",
+        ["link_disabled"] = "連結自動停用",
+        ["link_open"] = "打開連結",
         ["login"] = "登入網頁",
         ["rejected"] = "被拒絕",
         ["preview"] = "預覽",
@@ -50,6 +57,8 @@ public static class Display
         ["person_enable"] = "啟用帳號",
         ["sessions_revoke"] = "登出所有裝置",
         ["session_revoke"] = "登出一個裝置",
+        ["identity_reset"] = "重設 Google 帳號",
+        ["person_name"] = "改人員的名字",
     };
 
     private static readonly Dictionary<string, string> DetailNames = new()
@@ -76,6 +85,15 @@ public static class Display
         ["origin"] = "來源",
         ["host"] = "Host",
         ["trash_id"] = "垃圾桶編號",
+        ["since"] = "從",
+        ["approximate"] = "時間是大概的",
+        ["source"] = "從哪裡",
+        ["items"] = "含裡面的項目",
+        ["link"] = "經由連結",
+        ["error"] = "錯誤",
+        ["quota_bytes"] = "資料夾上限",
+        ["access"] = "種類",
+        ["backup"] = "備份",
     };
 
     private static readonly Dictionary<string, string> Reasons = new()
@@ -96,6 +114,12 @@ public static class Display
         ["missing"] = "項目不見了",
         ["replaced"] = "換成了另一個項目",
         ["deleted"] = "經過阿舍雲刪除",
+        ["login_required"] = "沒登入（不公開的連結）",
+        ["not_running"] = "服務沒在跑（關機或服務停了）",
+        ["overflow"] = "一次改動太多，監看來不及記",
+        ["error"] = "監看出錯",
+        ["identity_changed"] = "Google 帳號換了人",
+        ["blocked_type"] = "不能上傳的檔案類型",
     };
 
     private static readonly Dictionary<string, string> States = new()
@@ -116,13 +140,25 @@ public static class Display
         _ => role ?? "",
     };
 
-    public static string Actor(string actor)
+    public static string LinkAccess(string? access) => access == "signed_in" ? "不公開（要登入）" : "公開（不用登入）";
+
+    /// <summary>name：服務附上的那個人顯示的名字（有信箱的操作者才有）；沒有就顯示信箱。</summary>
+    public static string Actor(string actor, string? name = null)
     {
         if (actor == "admin") return "阿舍雲管理";
         if (actor == "system") return "系統";
         if (actor == "anonymous") return "未登入的請求";
-        if (actor.StartsWith("web:", StringComparison.Ordinal)) return $"{actor[4..]}（網頁）";
-        if (actor.StartsWith("link:", StringComparison.Ordinal)) return $"公開連結 #{actor[5..]}";
+        // 能直接動雲端資料夾的只有這台電腦上的你。
+        if (actor == "explorer") return "你（在檔案總管）";
+        if (actor.StartsWith("web:", StringComparison.Ordinal)) return $"{(string.IsNullOrEmpty(name) ? actor[4..] : name)}（網頁）";
+        if (actor.StartsWith("link:", StringComparison.Ordinal))
+        {
+            // link:<編號> 是公開連結（不用登入）；link:<編號>:<信箱> 是登入後經由不公開連結的人。
+            var rest = actor[5..];
+            var colon = rest.IndexOf(':');
+            var who = string.IsNullOrEmpty(name) ? rest[(colon + 1)..] : name;
+            return colon < 0 ? $"連結 #{rest}" : $"{who}（經由連結 #{rest[..colon]}）";
+        }
         if (actor.StartsWith("app:", StringComparison.Ordinal)) return $"程式 {actor[4..]}";
         return actor;
     }
@@ -138,11 +174,15 @@ public static class Display
         _ => reason,
     };
 
-    public static string SharingBadge(int shares, int links)
+    /// <summary>檔案頁的分享狀態：隱私（分享給指定的人）、公開連結、不公開連結各幾個。都沒有就是空的（只有你）。</summary>
+    /// <param name="names">分享給的人（顯示的名字）；有的話寫名字，不寫幾筆。</param>
+    public static string SharingBadge(int shares, int publicLinks, int signedInLinks = 0, IReadOnlyList<string>? names = null)
     {
         var parts = new List<string>();
-        if (shares > 0) parts.Add($"分享 {shares}");
-        if (links > 0) parts.Add($"連結 {links}");
+        if (publicLinks > 0) parts.Add($"公開 {publicLinks}");
+        if (signedInLinks > 0) parts.Add($"不公開 {signedInLinks}");
+        if (names is { Count: > 0 }) parts.Add($"分享：{string.Join("、", names)}");
+        else if (shares > 0) parts.Add($"分享 {shares}");
         return string.Join("・", parts);
     }
 
@@ -163,8 +203,10 @@ public static class Display
     {
         switch (value.ValueKind)
         {
-            case JsonValueKind.Number when key is "size" && value.TryGetInt64(out var size):
+            case JsonValueKind.Number when key is "size" or "quota_bytes" && value.TryGetInt64(out var size):
                 return Formatting.Bytes(size);
+            case JsonValueKind.Number when key is "link":
+                return $"#{value.GetRawText()}";
             case JsonValueKind.String:
                 var text = value.GetString() ?? "";
                 return key switch
@@ -177,7 +219,9 @@ public static class Display
                     {
                         "read" => "讀取", "write" => "上傳", "delete" => "刪除", "manage" => "整理", "login" => "登入", _ => text,
                     },
-                    "until" or "expires_at" when DateTimeOffset.TryParse(text, out var moment) => Formatting.LocalTime(moment),
+                    "until" or "expires_at" or "since" when DateTimeOffset.TryParse(text, out var moment) => Formatting.LocalTime(moment),
+                    "source" => text switch { "recycle" => "Windows 資源回收筒", "trash" => "阿舍雲垃圾桶", _ => text },
+                    "access" => LinkAccess(text),
                     "client" => Client(text),
                     _ => text,
                 };

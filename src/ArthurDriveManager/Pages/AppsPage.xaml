@@ -46,7 +46,7 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="狀態" Width="80" SortMemberPath="Enabled">
+                <DataGridTemplateColumn Header="狀態" Width="80" SortMemberPath="StatusText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding StatusText}">
@@ -63,14 +63,14 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="從網際網路連" Width="100" SortMemberPath="Public">
+                <DataGridTemplateColumn Header="從網際網路連" Width="100" SortMemberPath="PublicText">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellText}" Text="{Binding PublicText}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="金鑰開頭" Width="100">
+                <DataGridTemplateColumn Header="金鑰開頭" Width="100" SortMemberPath="KeyHint">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding KeyText}" FontFamily="{StaticResource MonoFont}" />
@@ -84,7 +84,7 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="用戶端" Width="2*">
+                <DataGridTemplateColumn Header="用戶端" Width="2*" SortMemberPath="LastClient">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding LastClient}" ToolTip="{Binding LastClient}" />

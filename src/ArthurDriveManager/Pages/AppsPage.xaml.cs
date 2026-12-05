@@ -11,6 +11,7 @@ public partial class AppsPage : PageBase
     public AppsPage(AppServices services) : base(services)
     {
         InitializeComponent();
+        GridSorting.Enable(Items, "apps", tieBreakMember: "Name");
         UpdateButtons();
     }
 
