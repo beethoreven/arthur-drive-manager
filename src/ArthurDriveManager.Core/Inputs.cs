@@ -71,6 +71,7 @@ public static partial class Inputs
         if (value.Length == 0) return null;
         if (value is "阿舍雲管理" or "admin") return "admin";
         if (value is "系統" or "system") return "system";
+        if (value is "備份" or "backup") return "backup";
         if (value is "未登入" or "未登入的請求" or "anonymous") return "anonymous";
         if (value is "檔案總管" or "在檔案總管" or "explorer") return "explorer";
         if (value is "從外面來的" or "外面" or "outside") return "outside";

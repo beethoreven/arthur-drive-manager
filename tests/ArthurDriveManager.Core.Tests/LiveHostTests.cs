@@ -178,6 +178,18 @@ public sealed class LiveHostTests
             Assert.IsTrue(awake.Managed, "The awake manager did not start with the storage.");
             await client.KeepAwakeUntilAsync("02:00");
             await client.ClearAwakeAsync();
+            var backupOff = await client.BackupAsync();
+            Assert.IsFalse(backupOff.Enabled, "備份預設關閉");
+            var noFolder = await Assert.ThrowsExactlyAsync<AdminException>(() => client.PutBackupAsync(true, null, 1));
+            Assert.AreEqual(400, noFolder.Status, "打開備份一定要有備份位置");
+            var backupFolder = Path.Combine(root, "backup");
+            var backupOn = await client.PutBackupAsync(true, backupFolder, 2);
+            Assert.IsTrue(backupOn.Enabled && Directory.Exists(backupFolder));
+            await client.RunBackupAsync();
+            var filesDir = Path.Combine(backupFolder, backupOn.FilesDir);
+            bool AnyCopied() => Directory.Exists(filesDir) && Directory.EnumerateFiles(filesDir, "*", SearchOption.AllDirectories).Any();
+            for (var waited = 0; waited < 100 && !AnyCopied(); waited++) await Task.Delay(100);
+            Assert.IsTrue(AnyCopied(), "立即備份沒有把雲端資料夾的檔案複製過去");
             var usage = await client.RescanAsync();
             Assert.AreEqual(600, usage.QuotaGb);
             Assert.IsNotNull(usage.ScannedAt);

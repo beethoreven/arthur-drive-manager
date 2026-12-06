@@ -1,0 +1,55 @@
+<local:PageBase x:Class="ArthurDriveManager.Pages.BackupPage"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:local="clr-namespace:ArthurDriveManager.Pages"
+                Unloaded="OnUnloaded">
+    <ScrollViewer Style="{StaticResource PageScroll}">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+            <TextBlock Style="{StaticResource PageTitle}" Text="備份" />
+            <TextBlock Style="{StaticResource PageSubtitle}"
+                       Text="把雲端資料夾複製到另一個位置（例如另一顆硬碟）。每隔一段時間看一次有沒有改過的檔案，有才複製；雲端資料夾裡刪掉的東西，備份裡留著不刪。" />
+
+            <Border Style="{StaticResource Card}" Margin="0,16,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}" Text="現在" />
+                    <TextBlock x:Name="StateText" Style="{StaticResource Body}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock x:Name="DetailText" Style="{StaticResource Secondary}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button x:Name="RunButton" Style="{StaticResource AccentButton}" Content="立即備份" Click="OnRunNow"
+                                ToolTip="不等週期，現在就整個比對一次、複製改過的檔案" />
+                        <Button x:Name="OpenButton" Content="打開備份位置" Click="OnOpenFolder" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}" Text="設定" />
+                    <CheckBox x:Name="EnabledBox" Content="開啟備份" Margin="0,0,0,10" />
+                    <TextBlock Text="備份位置" Margin="0,0,0,4" />
+                    <DockPanel LastChildFill="True">
+                        <Button DockPanel.Dock="Right" Content="選擇…" Click="OnBrowse" Margin="8,0,0,0" />
+                        <TextBox x:Name="FolderBox" FontFamily="{StaticResource MonoFont}" />
+                    </DockPanel>
+                    <TextBlock x:Name="FolderHint" Style="{StaticResource Secondary}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <TextBlock Text="每" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox x:Name="IntervalBox" Width="70" FontFamily="{StaticResource MonoFont}" />
+                        <TextBlock x:Name="IntervalHint" Text="小時看一次有沒有改過的檔案" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Style="{StaticResource AccentButton}" Content="儲存" Click="OnSave" />
+                        <Button Content="還原" Click="OnReset" ToolTip="放棄還沒儲存的修改" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="FailedCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}" Text="上一輪沒複製成功的檔案" />
+                    <TextBlock x:Name="FailedText" Style="{StaticResource Secondary}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</local:PageBase>

@@ -59,6 +59,8 @@ public static class Display
         ["session_revoke"] = "登出一個裝置",
         ["identity_reset"] = "重設 Google 帳號",
         ["person_name"] = "改人員的名字",
+        ["folder_backup"] = "備份雲端資料夾",
+        ["backup_settings"] = "改備份設定",
     };
 
     private static readonly Dictionary<string, string> DetailNames = new()
@@ -94,6 +96,12 @@ public static class Display
         ["quota_bytes"] = "資料夾上限",
         ["access"] = "種類",
         ["backup"] = "備份",
+        ["folder"] = "備份位置",
+        ["copied"] = "複製",
+        ["bytes"] = "複製的大小",
+        ["failed"] = "失敗",
+        ["enabled"] = "開啟",
+        ["interval_hours"] = "週期（小時）",
     };
 
     private static readonly Dictionary<string, string> Reasons = new()
@@ -158,6 +166,7 @@ public static class Display
     {
         if (actor == "admin") return "阿舍雲管理";
         if (actor == "system") return "系統";
+        if (actor == "backup") return "備份";
         if (actor == "anonymous") return "未登入的請求";
         // 能直接動雲端資料夾的只有這台電腦上的你。
         if (actor == "explorer") return "你（在檔案總管）";

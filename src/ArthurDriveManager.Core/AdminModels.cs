@@ -456,3 +456,79 @@ public sealed record DeletedReport(List<DeletedItem> Items, int RetentionDays, s
 public sealed record RestoreResult(string Path, string Source, bool Renamed = false);
 
 public sealed record EventList(List<EventItem> Events);
+
+// ---------------------------------------------------------------- 雲端資料夾的備份
+
+public sealed record BackupProgress(int Checked, int Copied, long Bytes);
+
+public sealed record BackupFailure(string Path, string Error);
+
+public sealed record BackupRound(
+    DateTimeOffset? StartedAt,
+    DateTimeOffset? FinishedAt,
+    string? Folder,
+    int Checked,
+    int Copied,
+    long Bytes,
+    List<BackupFailure> Failed,
+    int FailedCount,
+    string? Error)
+{
+    public string SummaryText
+    {
+        get
+        {
+            var when = Formatting.LocalTime(FinishedAt ?? StartedAt);
+            if (Error is not null) return $"{when}：沒有完成。{Error}";
+            var text = Copied == 0
+                ? $"{when}：檢查了 {Checked:N0} 個檔案，都已經備份過"
+                : $"{when}：檢查了 {Checked:N0} 個檔案，複製 {Copied:N0} 個（{Formatting.Bytes(Bytes)}）";
+            return FailedCount > 0 ? $"{text}，{FailedCount:N0} 個複製失敗（下一輪再試）" : text;
+        }
+    }
+}
+
+public sealed record BackupStatus(
+    bool Enabled,
+    string? Folder,
+    int IntervalHours,
+    List<int> IntervalLimits,
+    string FilesDir,
+    string DatabaseDir,
+    bool SameDrive,
+    bool Running,
+    BackupProgress? Progress,
+    bool Dirty,
+    DateTimeOffset? NextAt,
+    BackupRound? Last)
+{
+    public int IntervalMin => IntervalLimits.Count > 0 ? IntervalLimits[0] : 1;
+    public int IntervalMax => IntervalLimits.Count > 1 ? IntervalLimits[1] : 168;
+
+    /// <summary>備份頁「現在」那一格：一行狀態，加上幾行說明。</summary>
+    public (string State, List<string> Lines) Describe()
+    {
+        var lines = new List<string>();
+        string state;
+        if (!Enabled)
+        {
+            state = "備份沒有開啟";
+            lines.Add("在下面勾「開啟備份」、選好備份位置後儲存。");
+        }
+        else if (Running)
+        {
+            var progress = Progress;
+            state = "備份中…";
+            if (progress is not null)
+                lines.Add($"已檢查 {progress.Checked:N0} 個檔案，複製 {progress.Copied:N0} 個（{Formatting.Bytes(progress.Bytes)}）");
+        }
+        else
+        {
+            state = Dirty ? "有改過的檔案，等下一輪備份" : "沒有改過的檔案要備份";
+            if (NextAt is not null) lines.Add($"下一輪：{Formatting.LocalTime(NextAt)}");
+        }
+        if (Enabled) lines.Add($"備份位置：{Folder}");
+        lines.Add(Last is null ? "上一輪：還沒備份過" : $"上一輪：{Last.SummaryText}");
+        return (state, lines);
+    }
+}

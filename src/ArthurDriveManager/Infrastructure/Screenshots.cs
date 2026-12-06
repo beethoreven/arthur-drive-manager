@@ -41,6 +41,11 @@ internal static class Screenshots
             var scratch = Path.Combine(services.Home.Path, "screenshot-files");
             Directory.CreateDirectory(scratch);
             await SeedAsync(services.Admin, scratch);
+            // 備份頁：備份到設定資料夾旁邊（不能在設定資料夾或雲端資料夾裡面），先跑一輪。
+            var backupTarget = Path.Combine(Directory.GetParent(services.Home.Path)!.FullName, "screenshot-backup");
+            await Quietly(() => services.Admin.PutBackupAsync(true, backupTarget, 6));
+            await Quietly(() => services.Admin.RunBackupAsync());
+            await Task.Delay(1500);
 
             var index = 1;
             foreach (var entry in window.Entries)

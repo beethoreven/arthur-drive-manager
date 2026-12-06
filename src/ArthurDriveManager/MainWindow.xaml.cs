@@ -36,6 +36,7 @@ public partial class MainWindow : Window
             new("apps", "\uE943", "程式", () => new AppsPage(services)),
             new("awake", "\uE823", "清醒時段", () => new AwakePage(services)),
             new("trash", "\uE74D", "垃圾桶", () => new TrashPage(services)),
+            new("backup", "\uEA35", "備份", () => new BackupPage(services)),
             new("events", "\uE81C", "紀錄", () => new EventsPage(services)),
             new("settings", "\uE713", "設定", () => new SettingsPage(services)),
             new("checks", "\uE9D9", "檢查", () => new ChecksPage(services)),

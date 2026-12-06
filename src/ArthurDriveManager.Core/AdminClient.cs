@@ -147,6 +147,19 @@ public sealed class AdminClient : IDisposable
     public Task<AwakeReport> ClearAwakeAsync(CancellationToken ct = default) =>
         SendAsync<AwakeReport>(HttpMethod.Post, "/admin/v1/awake", new { action = "clear" }, ct: ct);
 
+    // ------------------------------------------------------------ 雲端資料夾的備份
+
+    public Task<BackupStatus> BackupAsync(CancellationToken ct = default) =>
+        SendAsync<BackupStatus>(HttpMethod.Get, "/admin/v1/backup", ct: ct);
+
+    /// <summary>改備份設定。打開時一定要有備份位置（folder）；服務會在位置不存在時建立它（上一層要在）。</summary>
+    public Task<BackupStatus> PutBackupAsync(bool enabled, string? folder, int intervalHours, CancellationToken ct = default) =>
+        SendAsync<BackupStatus>(HttpMethod.Put, "/admin/v1/backup",
+            new { enabled, folder = folder ?? "", intervalHours }, ct: ct);
+
+    public Task<BackupStatus> RunBackupAsync(CancellationToken ct = default) =>
+        SendAsync<BackupStatus>(HttpMethod.Post, "/admin/v1/backup/run", ct: ct);
+
     // ------------------------------------------------------------ 檔案
 
     public Task<FolderListing> FilesAsync(string path, CancellationToken ct = default) =>

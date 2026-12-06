@@ -2,7 +2,7 @@
 
 ## arthur-drive-manager — 阿舍雲管理（Windows App）
 
-阿舍雲管理是裝在 host（雲端資料夾所在的那台 Windows 電腦）上的原生 App：在你登入 Windows 後把阿舍雲服務帶起來並一直看顧它，所有管理工作（程式的金鑰、清醒時段、空間上限、分享、連結、垃圾桶、紀錄、設定、檢查）都在這裡做。這份文件分成兩個獨立的部分，請依需求閱讀：
+阿舍雲管理是裝在 host（雲端資料夾所在的那台 Windows 電腦）上的原生 App：在你登入 Windows 後把阿舍雲服務帶起來並一直看顧它，所有管理工作（程式的金鑰、清醒時段、空間上限、分享、連結、垃圾桶、備份、紀錄、設定、檢查）都在這裡做。這份文件分成兩個獨立的部分，請依需求閱讀：
 
 - **[專案報告](#專案報告)**：為什麼做成原生 App、怎麼看顧服務、安裝檔與打包流程的設計，以及已知限制。
 - **[架設 SOP](#架設-sop)**：從原始碼建置、開發時執行、跑測試、做安裝檔與安裝。
@@ -17,7 +17,7 @@
 
 一個 WPF（.NET 10）寫的 Windows App。它不碰雲端資料夾的檔案、不碰服務的資料庫，所有動作都經過服務的「管理入口」：服務只聽 127.0.0.1，管理入口的權杖是阿舍雲管理每次啟動服務時才產生的隨機字串。平常它縮在右下角的通知區域；關掉視窗只是縮回去，雲端照常在線上，要停掉雲端得從右下角圖示的選單選「結束」。
 
-頁面：總覽、檔案、分享、人員、連結、程式、清醒時段、垃圾桶、紀錄、設定、檢查；第一次啟動、還沒選雲端資料夾時先顯示「選雲端資料夾」；如果是資料庫被清空、但設定資料夾裡有服務存的備份，這一頁會多一張「找到之前的設定」，可以一鍵從備份還原；這時按「開始」（不還原）會先問一次，預設是取消（細節見服務的 README）。
+頁面：總覽、檔案、分享、人員、連結、程式、清醒時段、垃圾桶、備份、紀錄、設定、檢查；第一次啟動、還沒選雲端資料夾時先顯示「選雲端資料夾」；如果是資料庫被清空、但設定資料夾裡有服務存的備份，這一頁會多一張「找到之前的設定」，可以一鍵從備份還原；這時按「開始」（不還原）會先問一次，預設是取消（細節見服務的 README）。
 
 「連結」頁與「檔案」頁建立連結時先選誰看得到：**公開**（有連結就能看、不用登入，一定只能檢視，選了公開就沒有編輯的選項）或**不公開**（有連結、而且用任何 Google 帳號登入才能看）。不公開的可以選權限：檢視，或（只限資料夾）編輯，編輯時一定要填資料夾的上限（0.01–1000 GB，預設 1 GB），清單的「權限」欄顯示已用與上限；建好之後可以按「改權限…」改。不公開的連結按「誰打開過」看哪些 Google 帳號打開過（活動紀錄裡的 90 天）。升級到 0.3.0 時原本可以編輯的公開連結降成檢視，「權限」欄標出「升級時從編輯降成檢視」。檔案頁的「分享狀態」分三層寫：公開幾條、不公開幾條、分享給幾個人（隱私）。
 
@@ -78,6 +78,12 @@ WPF 沒有內建右下角圖示，照微軟文件的做法借用 Windows Forms �
 雲端資料夾裡的檔案可能是別人放的（被分享的人、可以編輯的連結），而且沒有「從網路下載」的標記。所以打開就會執行、或是捷徑的檔案（`.exe`、`.bat`、`.ps1`、`.lnk`、`.url` 這類，清單跟服務擋別人上傳的那一份相同，在 `RiskyFiles.cs`）按「開啟」時不直接打開，改成在檔案總管裡選好它，讓你確認是自己放的再從那裡打開。
 
 其他幾個會先問的地方：新增程式時，它的資料夾裡已經有東西（例如刪掉的程式留下的檔案，新的程式全部讀得到）或跟別的程式的資料夾重疊；重新啟用因為項目不見了、被換掉而停用的連結（會指到那個位置上現在的項目，預設按鈕是取消）；人員頁的「重設 Google 帳號」（同一個地址第一次登入時記下的 Google 帳號，換了就登入不了，確定是本人才重設）。連結的網址在別台電腦還原備份後解不開時，「複製連結」不能按，滑鼠移上去有說明。
+
+### 備份頁：設定交給服務，畫面只在備份中才更新
+
+- 「備份」頁設定雲端資料夾的備份：開關、備份位置（可以按「選擇…」挑資料夾）、週期（小時）。預設關閉，開啟時一定要有備份位置；不存在的位置由服務建立（上一層要在）。規則（只複製改過的、刪掉的不跟著刪、改過的直接覆蓋）都在服務裡，見服務 README 的「雲端資料夾的備份」。
+- 「現在」那一格寫狀態（沒開啟、有改過的檔案等下一輪、沒有要備份的、備份中與進度）、下一輪的時間與上一輪的結果；「立即備份」不等週期馬上比對一輪；上一輪複製失敗的檔案另外列出來（最多 50 個）。備份位置跟雲端資料夾在同一個磁碟代號上時提醒換一顆硬碟。
+- 阿舍雲管理平常不定時向服務要資料；這一頁只在備份正在跑、而且這一頁開著時，每 3 秒要一次進度，備份結束或離開這一頁就停。
 
 ### 單一實例、隨登入啟動、`--exit`
 
@@ -148,7 +154,7 @@ arthur-drive-manager/
 │  └─ ArthurDriveManager/       畫面
 │     ├─ App.xaml(.cs)          啟動、單一實例、右下角、結束、沒預期到的錯誤
 │     ├─ MainWindow.xaml(.cs)   左邊的頁面清單
-│     ├─ Pages/                 各頁（總覽、檔案、分享、人員、連結、程式、清醒時段、垃圾桶、紀錄、設定、檢查、選雲端資料夾）
+│     ├─ Pages/                 各頁（總覽、檔案、分享、人員、連結、程式、清醒時段、垃圾桶、備份、紀錄、設定、檢查、選雲端資料夾）
 │     ├─ Dialogs/               輸入、金鑰、分享、連結的對話框
 │     ├─ Infrastructure/        右下角圖示、單一實例、錯誤紀錄、共用的畫面工具
 │     └─ Themes/Styles.xaml     外觀
@@ -286,7 +292,7 @@ The two parts are deliberately separate; don't read them interleaved. The report
 
 A Windows app written in WPF (.NET 10). It never touches the files in the cloud folder or the service's database: everything goes through the service's admin entrance. The service listens on 127.0.0.1 only, and the admin entrance's token is a random string the manager generates every time it starts the service. Normally the manager sits in the notification area; closing the window only hides it there and the cloud stays online. To take the cloud offline, choose "結束" (Exit) from the tray icon's menu.
 
-Pages: Overview, Files, Shares, People, Links, Programs, Awake schedule, Trash, Activity log, Settings, Checks; on the first start, before a cloud folder is chosen, a "choose the cloud folder" page comes first; if the database was wiped but the settings folder holds backups saved by the service, that page also shows 「找到之前的設定」 (previous settings found) with a one-click restore from backup; pressing Start (not restoring) then asks first, with Cancel as the default (details in the service's README).
+Pages: Overview, Files, Shares, People, Links, Programs, Awake schedule, Trash, Backup, Activity log, Settings, Checks; on the first start, before a cloud folder is chosen, a "choose the cloud folder" page comes first; if the database was wiped but the settings folder holds backups saved by the service, that page also shows 「找到之前的設定」 (previous settings found) with a one-click restore from backup; pressing Start (not restoring) then asks first, with Cancel as the default (details in the service's README).
 
 When creating a link on the "連結" (Links) or "檔案" (Files) page you first choose who can see it: **public** (anyone with the link, no sign-in, always view-only; choosing public removes the edit option) or **unlisted** (the link plus a sign-in with any Google account). An unlisted link can be view or (folders only) edit, which requires a folder limit (0.01–1000 GB, 1 GB by default); the "權限" (Permission) column shows usage and the limit, and "改權限…" (change permission) changes it later. For an unlisted link, "誰打開過" (who opened it) lists the Google accounts that opened it (the 90 days kept in the activity log). Editable public links were turned into view-only links when upgrading to 0.3.0, and the Permission column marks them. The Files page's "分享狀態" (sharing) column shows three levels: how many public links, unlisted links, and people it is shared with (private).
 
@@ -347,6 +353,12 @@ The files are on this very PC, so there is no upload or download UI: files open 
 Files in the cloud folder may have been put there by others (people you share with, editable links) and carry no "downloaded from the internet" mark. So for files that run when opened, or are shortcuts (`.exe`, `.bat`, `.ps1`, `.lnk`, `.url` and the like; the same list the service uses to refuse others' uploads, in `RiskyFiles.cs`), "Open" doesn't open them but selects them in File Explorer, so you can make sure you put them there yourself before opening them from there.
 
 Other places that ask first: adding a program whose folder already has items (for example files left by a deleted program, which the new one could all read) or overlaps another program's folder; re-enabling a link that was disabled because its item went missing or was replaced (it will point at whatever is at that location now; Cancel is the default); 「重設 Google 帳號」 (reset Google account) on the People page (the Google account recorded at an address's first sign-in; a different account cannot sign in, so reset only when sure it is the same person). When a link's address cannot be decrypted after restoring a backup on another PC, 「複製連結」 (copy link) is disabled, with an explanation on hover.
+
+### The Backup page: the service does the work, the page only refreshes while a backup runs
+
+- The Backup page sets up the cloud folder backup: on/off, the backup location ("選擇…" picks a folder) and the interval (hours). It is off by default, and turning it on requires a location; a missing location is created by the service (its parent must exist). The rules (copy only changed files, keep deleted ones, overwrite changed ones) live in the service; see "Cloud folder backup" in the service's README.
+- The "現在" (now) card shows the state (off, changes waiting for the next round, nothing to back up, backing up with progress), the next round's time and the last round's result; "立即備份" (back up now) compares one round right away; files that failed to copy in the last round are listed separately (at most 50). When the location is on the same drive letter as the cloud folder, the page suggests another disk.
+- The manager normally never polls the service; this page asks for progress every 3 seconds only while a backup is running and the page is open, and stops when the backup ends or the page is left.
 
 ### Single instance, starting at sign-in, `--exit`
 
@@ -417,7 +429,7 @@ arthur-drive-manager/
 │  └─ ArthurDriveManager/       the UI
 │     ├─ App.xaml(.cs)          start-up, single instance, tray, exit, unexpected errors
 │     ├─ MainWindow.xaml(.cs)   the page list on the left
-│     ├─ Pages/                 the pages (Overview, Files, Shares, People, Links, Programs, Awake schedule, Trash, Activity log, Settings, Checks, choose the cloud folder)
+│     ├─ Pages/                 the pages (Overview, Files, Shares, People, Links, Programs, Awake schedule, Trash, Backup, Activity log, Settings, Checks, choose the cloud folder)
 │     ├─ Dialogs/               input, key, share and link dialogs
 │     ├─ Infrastructure/        tray icon, single instance, error log, shared UI helpers
 │     └─ Themes/Styles.xaml     the look
