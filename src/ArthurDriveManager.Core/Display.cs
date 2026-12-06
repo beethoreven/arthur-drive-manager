@@ -142,8 +142,19 @@ public static class Display
 
     public static string LinkAccess(string? access) => access == "signed_in" ? "不公開（要登入）" : "公開（不用登入）";
 
-    /// <summary>name：服務附上的那個人顯示的名字（有信箱的操作者才有）；沒有就顯示信箱。</summary>
-    public static string Actor(string actor, string? name = null)
+    /// <summary>
+    /// name：服務附上的那個人顯示的名字（有信箱的操作者才有）；沒有就顯示信箱。
+    /// appOs：這一筆是從阿舍雲端硬碟 App 來的（活動紀錄的 via=app），值是 App 的系統（Android、Windows、macOS）。
+    /// </summary>
+    public static string Actor(string actor, string? name = null, string? appOs = null)
+    {
+        var text = ActorBase(actor, name);
+        if (appOs is null) return text;
+        var app = appOs.Length == 0 ? "App" : $"App・{appOs}";
+        return text.EndsWith("（網頁）", StringComparison.Ordinal) ? text[..^4] + $"（{app}）" : text + $"（{app}）";
+    }
+
+    private static string ActorBase(string actor, string? name)
     {
         if (actor == "admin") return "阿舍雲管理";
         if (actor == "system") return "系統";
@@ -192,7 +203,8 @@ public static class Display
         var parts = new List<string>();
         foreach (var (key, value) in detail)
         {
-            if (value.ValueKind == JsonValueKind.Null) continue;
+            // 從 App 來的標記已經顯示在「誰」那一欄。
+            if (value.ValueKind == JsonValueKind.Null || key is "via" or "app_os") continue;
             var name = DetailNames.TryGetValue(key, out var label) ? label : key;
             parts.Add($"{name}：{DetailValue(key, value)}");
         }

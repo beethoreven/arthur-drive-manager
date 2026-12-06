@@ -28,6 +28,7 @@ public partial class SettingsPage : PageBase
         AddText("data_root", "雲端資料夾", DataRootBox, FieldKind.Folder);
         AddText("owner_email", "你的 Google 帳號", OwnerBox, FieldKind.Text);
         AddText("google_client_id", "Google 用戶端 ID", ClientIdBox, FieldKind.Text);
+        AddText("app_client_ids", "App 用的 Google 用戶端 ID", AppClientIdsBox, FieldKind.Lines);
         AddText("web_url", "網頁的網址", WebUrlBox, FieldKind.Text);
         AddText("web_origins", "另外允許的網頁來源", OriginsBox, FieldKind.Lines);
         _fields.Add(new Field("public_enabled", "公開入口", FieldKind.Flag,

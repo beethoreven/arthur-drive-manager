@@ -48,6 +48,12 @@ public partial class EventsPage : PageBase
         OnFilter(sender, e);
     }
 
+    private void OnOutsideOnly(object sender, RoutedEventArgs e)
+    {
+        ActorBox.Text = OutsideOnly.IsChecked == true ? "從外面來的" : "";
+        OnFilter(sender, e);
+    }
+
     public override async Task RefreshAsync()
     {
         // 重新整理：從最新的開始重新載入（照目前的篩選）。
@@ -85,6 +91,7 @@ public partial class EventsPage : PageBase
         var action = ActionBox.SelectedValue as string;
         _filter = (Inputs.EventActor(ActorBox.Text), string.IsNullOrEmpty(action) ? null : action, NullIfBlank(QueryBox.Text));
         ExplorerOnly.IsChecked = _filter.Actor == "explorer";
+        OutsideOnly.IsChecked = _filter.Actor == "outside";
         await RunAsync(RefreshAsync);
     }
 
@@ -92,7 +99,7 @@ public partial class EventsPage : PageBase
     {
         ActorBox.Text = QueryBox.Text = "";
         ActionBox.SelectedIndex = 0;
-        ExplorerOnly.IsChecked = false;
+        ExplorerOnly.IsChecked = OutsideOnly.IsChecked = false;
         _filter = (null, null, null);
         await RunAsync(RefreshAsync);
     }

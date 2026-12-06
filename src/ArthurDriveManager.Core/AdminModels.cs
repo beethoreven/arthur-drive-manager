@@ -55,8 +55,14 @@ public sealed record EventItem(
 {
     public string AtText => Formatting.LocalTime(At);
     /// <summary>操作者：有信箱的（網頁、不公開連結）顯示那個人的名字，信箱在提示文字（Actor）裡。</summary>
-    public string ActorText => Display.Actor(Actor, ActorName);
+    public string ActorText => Display.Actor(Actor, ActorName, AppOs);
     public string ActionText => Display.EventAction(Action);
+
+    /// <summary>從阿舍雲端硬碟 App 來的：App 的系統（沒寫就是空字串）；不是 App 是 null。</summary>
+    public string? AppOs =>
+        Detail is not null && Detail.TryGetValue("via", out var via) && via.ValueKind == JsonValueKind.String && via.GetString() == "app"
+            ? Detail.TryGetValue("app_os", out var os) && os.ValueKind == JsonValueKind.String ? os.GetString() ?? "" : ""
+            : null;
     public string DetailText => Display.EventDetail(Detail);
     public bool FromExplorer => Actor == "explorer";
 

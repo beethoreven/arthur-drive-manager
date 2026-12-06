@@ -70,6 +70,29 @@ public sealed class DisplayTests
     }
 
     [TestMethod]
+    [DataRow("web:friend@gmail.com", "Android", "friend@gmail.com（App・Android）")]
+    [DataRow("web:friend@gmail.com", "", "friend@gmail.com（App）")]
+    [DataRow("link:12:visitor@gmail.com", "macOS", "visitor@gmail.com（經由連結 #12）（App・macOS）")]
+    public void Actors_from_the_app(string actor, string appOs, string expected)
+    {
+        Assert.AreEqual(expected, Display.Actor(actor, null, appOs));
+    }
+
+    [TestMethod]
+    public void App_marker_is_read_from_the_event_detail_and_hidden_from_the_detail_text()
+    {
+        var detail = new Dictionary<string, System.Text.Json.JsonElement>
+        {
+            ["via"] = System.Text.Json.JsonDocument.Parse("\"app\"").RootElement,
+            ["app_os"] = System.Text.Json.JsonDocument.Parse("\"Windows\"").RootElement,
+        };
+        var item = new EventItem(1, DateTimeOffset.UnixEpoch, "web:a@b.c", "login", null, detail, "阿明");
+        Assert.AreEqual("阿明（App・Windows）", item.ActorText);
+        Assert.AreEqual("", item.DetailText);
+        Assert.IsNull(new EventItem(2, DateTimeOffset.UnixEpoch, "web:a@b.c", "login", null, null).AppOs);
+    }
+
+    [TestMethod]
     public void Every_event_the_service_writes_has_a_name()
     {
         string[] actions =
@@ -181,6 +204,7 @@ public sealed class InputsTests
     [DataRow("系統", "system")]
     [DataRow("未登入", "anonymous")]
     [DataRow("檔案總管", "explorer")]
+    [DataRow("從外面來的", "outside")]
     [DataRow("Friend@Gmail.com", "web:friend@gmail.com")]
     [DataRow("#5", "link:5")]
     [DataRow("diary", "app:diary")]

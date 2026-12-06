@@ -27,17 +27,20 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Text="誰" VerticalAlignment="Center" Margin="0,0,8,0" />
             <TextBox Grid.Column="1" x:Name="ActorBox" KeyDown="OnFilterKeyDown"
-                     ToolTip="程式名稱、Google 帳號、#連結編號，或「阿舍雲管理」「系統」「未登入」「檔案總管」" />
+                     ToolTip="程式名稱、Google 帳號、#連結編號，或「阿舍雲管理」「系統」「未登入」「檔案總管」「從外面來的」" />
             <TextBlock Grid.Column="2" Text="做什麼" VerticalAlignment="Center" Margin="16,0,8,0" />
             <ComboBox Grid.Column="3" x:Name="ActionBox" DisplayMemberPath="Value" SelectedValuePath="Key" />
             <TextBlock Grid.Column="4" Text="位置或內容" VerticalAlignment="Center" Margin="16,0,8,0" />
             <TextBox Grid.Column="5" x:Name="QueryBox" KeyDown="OnFilterKeyDown" />
             <CheckBox Grid.Column="6" x:Name="ExplorerOnly" Content="只看檔案總管" VerticalAlignment="Center" Margin="12,0,0,0"
                       Click="OnExplorerOnly" ToolTip="只看你直接在檔案總管做的改動（新增、修改、改名、移動、刪除）" />
-            <StackPanel Grid.Column="7" Orientation="Horizontal" Margin="8,0,0,0">
+            <CheckBox Grid.Column="7" x:Name="OutsideOnly" Content="只看從外面來的" VerticalAlignment="Center" Margin="12,0,0,0"
+                      Click="OnOutsideOnly" ToolTip="只看經過公開入口的：網頁、阿舍雲端硬碟 App、連結" />
+            <StackPanel Grid.Column="8" Orientation="Horizontal" Margin="8,0,0,0">
                 <Button Style="{StaticResource AccentButton}" Content="篩選" Click="OnFilter" Margin="0,0,8,0" />
                 <Button Content="清除" Click="OnClearFilter" Margin="0" />
             </StackPanel>
