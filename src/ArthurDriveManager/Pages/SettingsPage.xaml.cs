@@ -12,7 +12,7 @@ public partial class SettingsPage : PageBase
 {
     /// <summary>數字設定的排列順序（服務回傳的順序不固定）。服務多了這裡不認得的，排在最後。</summary>
     private static readonly string[] NumberOrder =
-        ["quota_gb", "min_free_disk_gb", "others_file_limit_mb", "trash_retention_days", "private_port", "public_port"];
+        ["quota_gb", "min_free_disk_gb", "others_file_limit_mb", "archive_limit_gb", "trash_retention_days", "private_port", "public_port"];
 
     private static readonly string[] PortKeys = ["private_port", "public_port"];
 
@@ -29,6 +29,7 @@ public partial class SettingsPage : PageBase
         AddText("owner_email", "你的 Google 帳號", OwnerBox, FieldKind.Text);
         AddText("google_client_id", "Google 用戶端 ID", ClientIdBox, FieldKind.Text);
         AddText("app_client_ids", "App 用的 Google 用戶端 ID", AppClientIdsBox, FieldKind.Lines);
+        AddText("min_app_version", "App 的最低版本", MinAppVersionBox, FieldKind.Text);
         AddText("web_url", "網頁的網址", WebUrlBox, FieldKind.Text);
         AddText("web_origins", "另外允許的網頁來源", OriginsBox, FieldKind.Lines);
         _fields.Add(new Field("public_enabled", "公開入口", FieldKind.Flag,

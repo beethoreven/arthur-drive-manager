@@ -105,6 +105,31 @@ public sealed class AdminClientTests
     }
 
     [TestMethod]
+    public async Task Settings_for_the_archive_limit_and_the_minimum_app_version()
+    {
+        var handler = new FakeHandler
+        {
+            Reply = request => request.Method == HttpMethod.Get
+                ? Json(HttpStatusCode.OK, """{"values":{"archive_limit_gb":2,"min_app_version":null,"quota_gb":500},"limits":{"archive_limit_gb":{"min":1,"max":100,"default":2,"label":"網頁打包下載的上限（GB，壓縮前）"}},"restart_settings":[]}""")
+                : Json(HttpStatusCode.OK, """{"changed":["archive_limit_gb","min_app_version"],"restart_required":[],"notes":[]}"""),
+        };
+        using var client = new AdminClient(() => new AdminEndpoint(1, "t"), handler);
+
+        var settings = await client.SettingsAsync();
+        Assert.AreEqual(2, settings.Values["archive_limit_gb"].GetInt32());
+        Assert.AreEqual("", Inputs.TextOf(settings.Values["min_app_version"]), "沒設最低版本＝空的輸入框");
+        var limit = settings.Limits["archive_limit_gb"];
+        Assert.AreEqual((1, 100, 2, "網頁打包下載的上限（GB，壓縮前）"), (limit.Min, limit.Max, limit.Default, limit.Label));
+
+        var change = await client.PatchSettingsAsync(new Dictionary<string, object?> { ["archive_limit_gb"] = 5, ["min_app_version"] = "1.1.0" });
+        await client.PatchSettingsAsync(new Dictionary<string, object?> { ["min_app_version"] = null });
+
+        Assert.AreEqual("""{"archive_limit_gb":5,"min_app_version":"1.1.0"}""", handler.Requests[1].Body);
+        Assert.AreEqual("""{"min_app_version":null}""", handler.Requests[2].Body, "清空＝不限制，送 null");
+        CollectionAssert.AreEqual(new[] { "archive_limit_gb", "min_app_version" }, change.Changed);
+    }
+
+    [TestMethod]
     public async Task Paths_and_names_are_escaped_one_segment_at_a_time()
     {
         var handler = new FakeHandler { Reply = _ => Json(HttpStatusCode.OK, """{"app":{"name":"a b","root":"apps/a b","key_hint":"ak_1","created_at":"2026-12-04T01:00:00.000Z","enabled":true}}""") };

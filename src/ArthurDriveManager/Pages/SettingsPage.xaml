@@ -74,6 +74,11 @@
                         <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,12" TextWrapping="Wrap"
                                    Text="一行一個。阿舍雲端硬碟 App 的 Windows、Mac 版用「桌面應用程式」類型的 OAuth 用戶端，它的 ID 填在這裡；Android 版用上面那個 ID，不用另外填。" />
 
+                        <TextBlock Style="{StaticResource Label}" Text="App 的最低版本" />
+                        <TextBox x:Name="MinAppVersionBox" Width="160" HorizontalAlignment="Left" />
+                        <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,12" TextWrapping="Wrap"
+                                   Text="低於這個版本的 App 要先更新才能用；留空＝不限制。格式是 1.1.0 這樣的三段數字。網頁不受影響。" />
+
                         <TextBlock Style="{StaticResource Label}" Text="網頁的網址" />
                         <TextBox x:Name="WebUrlBox" />
                         <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,12"
