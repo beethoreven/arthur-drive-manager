@@ -19,13 +19,28 @@ public partial class BackupPage : PageBase
     {
         InitializeComponent();
         _progressTimer = new DispatcherTimer { Interval = ProgressInterval };
-        _progressTimer.Tick += async (_, _) => await RefreshAsync();
+        _progressTimer.Tick += async (_, _) => await RefreshQuietlyAsync();
     }
 
     public override async Task RefreshAsync()
     {
         var status = await LatestAsync(() => Admin.BackupAsync());
         if (status is not null) Show(status, resetForm: false);
+    }
+
+    /// <summary>計時器與「立即備份」之後的重新整理：不是主視窗叫的，失敗要自己接住。
+    /// 不接的話，備份中服務掛掉時，每 3 秒就是一次沒人接的例外（寫當掉紀錄、跳意外錯誤）。</summary>
+    private async Task RefreshQuietlyAsync()
+    {
+        try
+        {
+            await RefreshAsync();
+        }
+        catch (AdminException ex)
+        {
+            _progressTimer.Stop();
+            (Window.GetWindow(this) as MainWindow)?.ShowPageError(ex.Message);
+        }
     }
 
     private void Show(BackupStatus status, bool resetForm)
@@ -103,7 +118,7 @@ public partial class BackupPage : PageBase
             // 服務收到後在背景開始：稍等一下再看，畫面才會顯示「備份中」。
             Show(status!, resetForm: false);
             await Task.Delay(500);
-            await RefreshAsync();
+            await RefreshQuietlyAsync();
         }
     }
 

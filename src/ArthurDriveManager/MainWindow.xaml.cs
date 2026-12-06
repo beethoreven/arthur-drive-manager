@@ -101,6 +101,13 @@ public partial class MainWindow : Window
 
     private async void OnRetryPage(object sender, RoutedEventArgs e) => await RefreshCurrentAsync();
 
+    /// <summary>頁面自己發的請求（不是經過 RefreshCurrentAsync 的）失敗時，用同一條錯誤列顯示；「重試」照樣重新整理這一頁。</summary>
+    public void ShowPageError(string message)
+    {
+        PageErrorText.Text = message;
+        PageErrorBar.Visibility = Visibility.Visible;
+    }
+
     // ------------------------------------------------------------ 服務狀態
 
     private void UpdateHostStatus()
