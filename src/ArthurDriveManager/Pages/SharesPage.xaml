@@ -31,6 +31,8 @@
                 <Button x:Name="DetailButton" Click="OnDetail" Content="看細節…" ToolTip="這一筆的成員（名字、信箱、狀態），可以加人、移除人" />
                 <Button x:Name="CopyButton" Click="OnCopy" Content="複製網址" />
                 <Button x:Name="RoleButton" Click="OnRole" Content="改成編輯" />
+                <Button x:Name="QuotaButton" Click="OnQuota" Content="空間上限…"
+                        ToolTip="可以編輯的分享，這個資料夾最多能放多少（預設不設上限）" />
                 <Button x:Name="ReapplyButton" Click="OnReapply" Content="重新套用…"
                         ToolTip="分享指到的項目不見了或被換掉時會自動停用；確認現在那個位置上的就是要分享的東西，再重新套用" />
                 <Button x:Name="RemoveButton" Click="OnRemove" Content="收回" Style="{StaticResource DangerButton}" />
@@ -57,6 +59,13 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource CellText}" Text="{Binding RoleText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="空間" Width="130" SortMemberPath="QuotaSortKey">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource CellSecondary}" Text="{Binding QuotaText}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

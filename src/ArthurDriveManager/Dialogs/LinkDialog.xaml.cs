@@ -103,15 +103,12 @@ public partial class LinkDialog : Window
         }
         if (PermissionPanel.Visibility == Visibility.Visible && Role == "editor")
         {
-            var text = QuotaBox.Text.Trim();
-            if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var gb)
-                && !double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out gb)
-                || double.IsNaN(gb) || gb < 0.01 || gb > 1000)
+            if (QuotaInput.ParseGb(QuotaBox.Text) is not { } bytes)
             {
                 Ui.ShowError(this, "資料夾的上限要是 0.01 到 1000 之間的數字（單位 GB）");
                 return;
             }
-            _quotaBytes = (long)Math.Round(gb * GiB);
+            _quotaBytes = bytes;
         }
         if (ExpiryPanel.Visibility != Visibility.Visible)
         {

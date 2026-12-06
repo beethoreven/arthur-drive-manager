@@ -47,6 +47,8 @@ public partial class SharesPage : PageBase
         DetailButton.IsEnabled = RoleButton.IsEnabled = RemoveButton.IsEnabled = group is not null;
         RoleButton.Content = group?.Role == "editor" ? "改成檢視" : "改成編輯";
         ReapplyButton.IsEnabled = group is { Active: false };
+        // 上限照組記：只有可以編輯、有組編號的才能設。
+        QuotaButton.IsEnabled = group is { CanEdit: true, Id: not null };
     }
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateButtons();
@@ -97,6 +99,20 @@ public partial class SharesPage : PageBase
         {
             await RefreshAsync();
             FooterText.Text = "權限改了之後網址會換成那個權限的那一筆：要重新複製給對方。";
+        }
+    }
+
+    private async void OnQuota(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { CanEdit: true, Id: { } groupId } group) return;
+        if (!ShareQuotaDialog.Ask(this, group, out var quota)) return;
+        if (quota == group.QuotaBytes) return;
+        if (await RunAsync(() => Admin.SetShareQuotaAsync(groupId, quota)))
+        {
+            await RefreshAsync();
+            FooterText.Text = quota is { } bytes
+                ? $"{group.PathText} 最多放 {Formatting.Bytes(bytes)}（{group.MembersText} 共用）"
+                : $"{group.PathText} 不設上限";
         }
     }
 

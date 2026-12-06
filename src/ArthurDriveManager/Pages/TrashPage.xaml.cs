@@ -70,7 +70,7 @@ public partial class TrashPage : PageBase
             Ui.ShowError(this, $"{item.PathText} 救不回來：{item.Problem}");
             return;
         }
-        var result = await Restoring.RunAsync(this, rename => Admin.RestoreDeletedAsync(item.Id, rename));
+        var result = await Restoring.RunAsync(this, (rename, access) => Admin.RestoreDeletedAsync(item.Id, rename, access));
         if (result is null) return;
         await RunAsync(RefreshAsync);
         FooterText.Text = $"已救回到 /{result.Path}";
@@ -104,25 +104,46 @@ public partial class TrashPage : PageBase
 /// <summary>救回的共同流程（垃圾桶頁與紀錄頁）：原位置有同名的就問要不要改名救回，救不回來就說明原因。</summary>
 internal static class Restoring
 {
-    public static async Task<RestoreResult?> RunAsync(FrameworkElement owner, Func<bool, Task<RestoreResult>> restore)
+    /// <summary>
+    /// 救回一項，路上服務要問的都問：同名（exists）問要不要用新名稱；會讓分享或連結一起恢復（access_will_return）
+    /// 問要不要一起恢復。兩個都答了就一起送（rename 與 restore_access 可以同時帶）。
+    /// </summary>
+    public static async Task<RestoreResult?> RunAsync(FrameworkElement owner, Func<bool, bool?, Task<RestoreResult>> restore)
     {
-        RestoreResult? result = null;
         var wasEnabled = owner.IsEnabled;
+        var rename = false;
+        bool? restoreAccess = null;
         owner.IsEnabled = false;
         try
         {
-            try
+            // 每個問題最多問一次：同一個問題又回來就當成錯誤，不要一直問。
+            for (var attempt = 0; attempt < 3; attempt++)
             {
-                result = await restore(false);
+                try
+                {
+                    return await restore(rename, restoreAccess);
+                }
+                catch (AdminException ex) when (ex.Code == "exists" && !rename)
+                {
+                    var name = ex.SuggestedName is null ? "" : $"「{ex.SuggestedName}」";
+                    owner.IsEnabled = wasEnabled;
+                    if (!Ui.Confirm(owner, $"{ex.Message}\n\n按「確定」用新名稱{name}救回，原本那個不動；按「取消」不救回。")) return null;
+                    owner.IsEnabled = false;
+                    rename = true;
+                }
+                catch (AdminException ex) when (ex.Code == "access_will_return" && restoreAccess is null)
+                {
+                    owner.IsEnabled = wasEnabled;
+                    var answer = Ui.AskYesNoCancel(owner,
+                        $"{ex.Message}\n\n按「是」：一起恢復。\n" +
+                        "按「否」：不要恢復，那些分享和連結會維持停用，之後要用得到分享頁、連結頁重新開。\n" +
+                        "按「取消」：不救回。");
+                    if (answer == MessageBoxResult.Cancel) return null;
+                    owner.IsEnabled = false;
+                    restoreAccess = answer == MessageBoxResult.Yes;
+                }
             }
-            catch (AdminException ex) when (ex.Code == "exists")
-            {
-                var name = ex.SuggestedName is null ? "" : $"「{ex.SuggestedName}」";
-                owner.IsEnabled = wasEnabled;
-                if (!Ui.Confirm(owner, $"{ex.Message}\n\n按「確定」用新名稱{name}救回，原本那個不動；按「取消」不救回。")) return null;
-                owner.IsEnabled = false;
-                result = await restore(true);
-            }
+            return null;
         }
         catch (AdminException ex) when (ex.Code == "gone")
         {
@@ -136,6 +157,6 @@ internal static class Restoring
         {
             owner.IsEnabled = wasEnabled;
         }
-        return result;
+        return null;
     }
 }

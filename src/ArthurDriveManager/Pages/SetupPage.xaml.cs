@@ -43,9 +43,12 @@ public partial class SetupPage : PageBase
     {
         if (_backup is null) return;
         StatusText.Text = "還原中…";
-        var done = await RunAsync(() => Admin.RestoreAsync(_backup.Name));
+        SetupResult? restored = null;
+        var done = await RunAsync(async () => restored = await Admin.RestoreAsync(_backup.Name));
         StatusText.Text = "";
-        if (done) _onDone();
+        if (!done) return;
+        if (restored?.RestoreNotice is { } notice) Ui.ShowInfo(this, notice);
+        _onDone();
     }
 
     private void OnBrowse(object sender, RoutedEventArgs e)

@@ -277,6 +277,10 @@ public sealed class AdminClient : IDisposable
     public Task<LinkResult> SetLinkExpiryAsync(int id, int? days, CancellationToken ct = default) =>
         SendAsync<LinkResult>(HttpMethod.Patch, $"/admin/v1/links/{id}", new { expires_days = days }, ct: ct);
 
+    /// <summary>一組可以編輯的分享的空間上限（照組設）；null 是不設上限。只能檢視的組設數字會被拒絕。</summary>
+    public Task<JsonElement> SetShareQuotaAsync(int groupId, long? quotaBytes, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Put, $"/admin/v1/share-groups/{groupId}/quota", new { quota_bytes = quotaBytes }, ct: ct);
+
     public Task<JsonElement> RemoveLinkAsync(int id, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Delete, $"/admin/v1/links/{id}", ct: ct);
 
@@ -286,8 +290,9 @@ public sealed class AdminClient : IDisposable
         SendAsync<TrashReport>(HttpMethod.Get, "/admin/v1/trash", ct: ct);
 
     /// <summary>救回。to 是 null 時放回原本的位置；原位置已經有東西時要指定別的位置（代碼 exists）。</summary>
-    public Task<JsonElement> RestoreAsync(string trashId, string? to, CancellationToken ct = default) =>
-        SendAsync<JsonElement>(HttpMethod.Post, $"/admin/v1/trash/{Segment(trashId)}/restore", new { to }, ct: ct);
+    public Task<JsonElement> RestoreAsync(string trashId, string? to, bool? restoreAccess = null, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Post, $"/admin/v1/trash/{Segment(trashId)}/restore",
+            new { to, restore_access = restoreAccess }, ct: ct);
 
     public Task<JsonElement> PurgeAsync(string trashId, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Delete, $"/admin/v1/trash/{Segment(trashId)}", ct: ct);
@@ -299,13 +304,19 @@ public sealed class AdminClient : IDisposable
     public Task<DeletedReport> DeletedAsync(CancellationToken ct = default) =>
         SendAsync<DeletedReport>(HttpMethod.Get, "/admin/v1/deleted", ct: ct);
 
-    /// <summary>救回一項。原位置已經有同名的項目時：rename=false 丟 exists（附建議的新名稱），true 就用那個名稱救回。</summary>
-    public Task<RestoreResult> RestoreDeletedAsync(string id, bool rename, CancellationToken ct = default) =>
-        SendAsync<RestoreResult>(HttpMethod.Post, "/admin/v1/deleted/restore", new { id, rename }, ct: ct);
+    /// <summary>
+    /// 救回一項。原位置已經有同名的項目時：rename=false 丟 exists（附建議的新名稱），true 就用那個名稱救回。
+    /// 救回會讓分享或連結跟著恢復時，restoreAccess 沒給（null）丟 access_will_return（訊息是現成的問句）；
+    /// true 一起恢復，false 那些分享與連結維持停用。
+    /// </summary>
+    public Task<RestoreResult> RestoreDeletedAsync(string id, bool rename, bool? restoreAccess = null, CancellationToken ct = default) =>
+        SendAsync<RestoreResult>(HttpMethod.Post, "/admin/v1/deleted/restore",
+            new { id, rename, restore_access = restoreAccess }, ct: ct);
 
-    /// <summary>從活動紀錄的一筆刪除（或蓋掉舊版本的上傳）救回。找不到對應的項目時，服務會說明原因（代碼 gone）。</summary>
-    public Task<RestoreResult> RestoreEventAsync(long eventId, bool rename, CancellationToken ct = default) =>
-        SendAsync<RestoreResult>(HttpMethod.Post, $"/admin/v1/events/{eventId}/restore", new { rename }, ct: ct);
+    /// <summary>從活動紀錄的一筆刪除（或蓋掉舊版本的上傳）救回。找不到對應的項目時，服務會說明原因（代碼 gone）。restoreAccess 同上。</summary>
+    public Task<RestoreResult> RestoreEventAsync(long eventId, bool rename, bool? restoreAccess = null, CancellationToken ct = default) =>
+        SendAsync<RestoreResult>(HttpMethod.Post, $"/admin/v1/events/{eventId}/restore",
+            new { rename, restore_access = restoreAccess }, ct: ct);
 
     public Task<UsageReport> RescanAsync(CancellationToken ct = default) =>
         SendAsync<UsageReport>(HttpMethod.Post, "/admin/v1/usage/rescan", timeout: LongTimeout, ct: ct);

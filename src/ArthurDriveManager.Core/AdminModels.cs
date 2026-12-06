@@ -126,7 +126,20 @@ public sealed record Overview(
 /// <summary>資料庫被清空時可以拿來還原的備份（服務列的，新的在前）。</summary>
 public sealed record BackupCandidate(string Name, DateTimeOffset TakenAt, string DataRoot, int Apps, int Shares, int Links);
 
-public sealed record SetupResult(string State, string? DataRoot, Ports Ports);
+/// <summary>
+/// setup 與從備份還原的回應。從備份還原時多帶：SessionsCleared（所有人都要重新登入）、
+/// ActiveShares／ActiveLinks（還原後開著的分享與連結；備份之後才收回的，在備份裡還開著）。
+/// </summary>
+public sealed record SetupResult(
+    string State, string? DataRoot, Ports Ports,
+    bool SessionsCleared = false, int? ActiveShares = null, int? ActiveLinks = null)
+{
+    /// <summary>從備份還原之後要給擁有者看的提示；不是還原的回應（或舊版服務）就是 null。</summary>
+    public string? RestoreNotice => SessionsCleared
+        ? "已從備份還原。所有人都要重新登入。備份之後才收回的分享"
+          + $"（{ActiveShares ?? 0} 筆）和連結（{ActiveLinks ?? 0} 條）在備份裡還開著，請到分享、連結頁確認。"
+        : null;
+}
 
 // ---------------------------------------------------------------- 設定
 
@@ -269,8 +282,22 @@ public sealed record ShareGroupInfo(
     DateTimeOffset CreatedAt,
     bool Active,
     string MembersText,
-    List<ShareInfo> Members)
+    List<ShareInfo> Members,
+    long? QuotaBytes = null,
+    long? UsedBytes = null)
 {
+    public bool CanEdit => Role == "editor";
+
+    /// <summary>「空間」欄：可以編輯的寫上限（有設時連用量），只能檢視的不寫。</summary>
+    public string QuotaText => !CanEdit
+        ? ""
+        : QuotaBytes is { } quota
+            ? $"{Formatting.Bytes(UsedBytes ?? 0)} / {Formatting.Bytes(quota)}"
+            : "不設上限";
+
+    /// <summary>照上限排序用：不設上限排在最大。</summary>
+    public long QuotaSortKey => !CanEdit ? -1 : QuotaBytes ?? long.MaxValue;
+
     public string RoleText => Display.Role(Role);
     public string PathText => "/" + Path;
     public string CreatedText => Formatting.LocalTime(CreatedAt);

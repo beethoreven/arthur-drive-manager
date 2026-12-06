@@ -36,7 +36,7 @@ public partial class EventsPage : PageBase
     private async void OnRestore(object sender, RoutedEventArgs e)
     {
         if (Selected is not { CanRestore: true } item) return;
-        var result = await Restoring.RunAsync(this, rename => Admin.RestoreEventAsync(item.Id, rename));
+        var result = await Restoring.RunAsync(this, (rename, access) => Admin.RestoreEventAsync(item.Id, rename, access));
         if (result is null) return;
         await RunAsync(RefreshAsync);
         FooterText.Text = $"已救回到 /{result.Path}";

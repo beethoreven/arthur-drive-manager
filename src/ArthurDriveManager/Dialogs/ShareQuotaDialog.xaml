@@ -1,0 +1,30 @@
+<Window x:Class="ArthurDriveManager.Dialogs.ShareQuotaDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="阿舍雲管理" Width="480" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="White" FontFamily="{StaticResource UiFont}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <StackPanel Margin="24,20,24,16">
+        <TextBlock Style="{StaticResource CardTitle}" FontSize="17" Text="空間上限" />
+        <TextBlock x:Name="Prompt" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,0,0,8" />
+        <RadioButton x:Name="NoLimit" GroupName="Quota" IsChecked="True" Checked="OnChoice">
+            <TextBlock><Run Text="不設上限" FontWeight="SemiBold" /><Run Text="：只受整個阿舍雲的上限限制" /></TextBlock>
+        </RadioButton>
+        <RadioButton x:Name="Limit" GroupName="Quota" Checked="OnChoice" Margin="0,6,0,0">
+            <TextBlock Text="設上限" FontWeight="SemiBold" />
+        </RadioButton>
+        <StackPanel x:Name="LimitPanel" Margin="24,6,0,0" IsEnabled="False">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="這個資料夾最多放" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBox x:Name="QuotaBox" Width="72" Text="1" />
+                <TextBlock Text="GB（0.01–1000）" Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0"
+                       Text="資料夾裡的檔案，加上從這裡刪掉、蓋掉而還在垃圾桶的，都算在內；滿了就不能再上傳，清掉垃圾桶就空出來。這一筆分享的每個人共用這個上限。" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="確定" Style="{StaticResource AccentButton}" IsDefault="True" Click="OnOk" MinWidth="88" />
+            <Button Content="取消" IsCancel="True" MinWidth="88" Margin="0,0,0,8" />
+        </StackPanel>
+    </StackPanel>
+</Window>
