@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using ArthurDriveManager.Core;
 
@@ -106,12 +107,66 @@ public sealed class DisplayTests
             "login", "rejected", "preview", "download",
             "restore_backup", "add", "modify", "add_many", "delete_many", "explorer_missed", "first_login",
             "link_downgraded", "link_permission", "identity_reset",
+            "app_public_on", "app_public_off", "person_name", "folder_backup", "backup_settings",
+            "upload_folder", "download_batch", "download_archive", "share_quota", "logout_all",
+            "share_kept_closed", "link_kept_closed",
         ];
         foreach (var action in actions)
         {
             Assert.AreNotEqual(action, Display.EventAction(action), $"No display name for event action {action}.");
         }
         Assert.AreEqual("future_action", Display.EventAction("future_action"), "Unknown actions should show as they are.");
+    }
+
+    /// <summary>
+    /// 直接讀服務的原始碼（要設 ARTHUR_DRIVE_LIVE_HOST_DIR），找出每一個 events.record 寫的動作代碼與細節名稱，
+    /// 確認這裡都認得：服務加了新的動作，這個測試就會失敗，不會等使用者在紀錄頁看到英文代碼才發現。
+    /// 用 f-string 組出來的代碼（app_{action} 這類）照它們的組法展開。
+    /// </summary>
+    [TestMethod]
+    public void Every_event_in_the_service_source_has_a_name()
+    {
+        var hostDir = Environment.GetEnvironmentVariable("ARTHUR_DRIVE_LIVE_HOST_DIR");
+        if (string.IsNullOrEmpty(hostDir))
+        {
+            Assert.Inconclusive("Set ARTHUR_DRIVE_LIVE_HOST_DIR to the host source folder to run this test.");
+            return;
+        }
+        var source = string.Join("\n", Directory.GetFiles(Path.Combine(hostDir, "src", "arthur_drive_host"), "*.py", SearchOption.AllDirectories)
+            .Select(File.ReadAllText));
+
+        var actions = new SortedSet<string>(StringComparer.Ordinal);
+        var call = new Regex(@"\.record\(\s*[^,()]+,\s*""([a-z_]+)""", RegexOptions.Singleline);
+        foreach (Match match in call.Matches(source)) actions.Add(match.Groups[1].Value);
+        var batch = Regex.Match(source, @"BATCH_ACTIONS\s*=\s*\{([^}]*)\}");
+        Assert.IsTrue(batch.Success, "BATCH_ACTIONS not found in the host source.");
+        foreach (Match match in Regex.Matches(batch.Groups[1].Value, @":\s*""([a-z_]+)""")) actions.Add(match.Groups[1].Value);
+        foreach (Match match in Regex.Matches(source, @"Change\(""([a-z_]+)""|_bundle\([^,]+,\s*""([a-z_]+)""|action = ""([a-z_]+)"" if [^\n]+ else ""([a-z_]+)"""))
+        {
+            foreach (Group group in match.Groups.Values.Skip(1).Where(g => g.Success)) actions.Add(group.Value);
+        }
+        // f-string 組出來的：照 access.py 的 table（links、shares）與 api_admin.py 的 action 展開。
+        foreach (var table in new[] { "link", "share" })
+        foreach (var suffix in new[] { "disabled", "reapply", "kept_closed" }) actions.Add($"{table}_{suffix}");
+        foreach (var action in new[] { "enable", "disable" })
+        {
+            actions.Add($"app_{action}");
+            actions.Add($"person_{action}");
+        }
+        Assert.IsTrue(actions.Count > 40, $"Only {actions.Count} actions were found: the patterns no longer match the host source.");
+        var unknown = actions.Where(a => Display.EventAction(a) == a).ToList();
+        Assert.AreEqual(0, unknown.Count, "No display name for: " + string.Join(", ", unknown));
+
+        var details = new SortedSet<string>(StringComparer.Ordinal);
+        var detailCall = new Regex(@"\.(?:record|update_detail)\(((?:[^()]|\([^()]*\))*)\)", RegexOptions.Singleline);
+        foreach (Match match in detailCall.Matches(source))
+        {
+            foreach (Match keyword in Regex.Matches(match.Groups[1].Value, @"(?<![\w.=])([a-z_]+)=(?!=)")) details.Add(keyword.Groups[1].Value);
+        }
+        details.ExceptWith(["via", "app_os"]); // 從 App 來的標記，顯示在「誰」那一欄
+        var unnamed = details.Where(d => Display.EventDetail(new Dictionary<string, JsonElement> { [d] = JsonSerializer.SerializeToElement(1) })
+            .StartsWith(d + "：", StringComparison.Ordinal)).ToList();
+        Assert.AreEqual(0, unnamed.Count, "No display name for detail: " + string.Join(", ", unnamed));
     }
 
     [TestMethod]

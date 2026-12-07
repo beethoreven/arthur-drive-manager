@@ -8,6 +8,7 @@ public static class Display
     private static readonly Dictionary<string, string> Actions = new()
     {
         ["upload"] = "上傳",
+        ["upload_folder"] = "上傳資料夾",
         ["delete"] = "刪除",
         ["mkdir"] = "建資料夾",
         ["rename"] = "改名",
@@ -41,6 +42,8 @@ public static class Display
         ["share_remove"] = "收回分享",
         ["share_reapply"] = "重新套用分享",
         ["share_disabled"] = "分享自動停用",
+        ["share_quota"] = "改分享的空間上限",
+        ["share_kept_closed"] = "救回時不恢復分享",
         ["link_add"] = "建立連結",
         ["link_disable"] = "停用連結",
         ["link_expiry"] = "改連結的到期日",
@@ -48,15 +51,19 @@ public static class Display
         ["link_remove"] = "刪除連結",
         ["link_reapply"] = "重新啟用連結",
         ["link_disabled"] = "連結自動停用",
+        ["link_kept_closed"] = "救回時不恢復連結",
         ["link_open"] = "打開連結",
         ["login"] = "登入網頁",
         ["rejected"] = "被拒絕",
         ["preview"] = "預覽",
         ["download"] = "下載",
+        ["download_batch"] = "批次下載",
+        ["download_archive"] = "打包下載",
         ["person_disable"] = "停用帳號",
         ["person_enable"] = "啟用帳號",
         ["sessions_revoke"] = "登出所有裝置",
         ["session_revoke"] = "登出一個裝置",
+        ["logout_all"] = "自己登出所有裝置",
         ["identity_reset"] = "重設 Google 帳號",
         ["person_name"] = "改人員的名字",
         ["folder_backup"] = "備份雲端資料夾",
@@ -102,6 +109,12 @@ public static class Display
         ["failed"] = "失敗",
         ["enabled"] = "開啟",
         ["interval_hours"] = "週期（小時）",
+        ["group_id"] = "分享編號",
+        ["sessions"] = "登出的裝置數",
+        ["from_role"] = "原本的權限",
+        ["name"] = "名字",
+        ["entrance"] = "入口",
+        ["tailnet_user"] = "Tailscale 帳號",
     };
 
     private static readonly Dictionary<string, string> Reasons = new()
@@ -226,14 +239,16 @@ public static class Display
         {
             case JsonValueKind.Number when key is "size" or "quota_bytes" && value.TryGetInt64(out var size):
                 return Formatting.Bytes(size);
-            case JsonValueKind.Number when key is "link":
+            case JsonValueKind.Number when key is "link" or "group_id":
                 return $"#{value.GetRawText()}";
+
             case JsonValueKind.String:
                 var text = value.GetString() ?? "";
                 return key switch
                 {
                     "reason" => Reasons.TryGetValue(text, out var reason) ? reason : text,
-                    "role" => Role(text),
+                    "role" or "from_role" => Role(text),
+                    "entrance" => text == "public" ? "公開入口" : text == "private" ? "私人入口" : text,
                     "state" => States.TryGetValue(text, out var state) ? state : text,
                     "kind" => text == "dir" ? "資料夾" : text == "file" ? "檔案" : text,
                     "attempted" => text switch
