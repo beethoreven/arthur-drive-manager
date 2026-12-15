@@ -426,6 +426,9 @@ public sealed record LinkList(List<LinkInfo> Links, string? WebUrl);
 
 public sealed record LinkResult(LinkInfo Link);
 
+/// <summary>一個項目的網址（#item=&lt;代號&gt;）。沒設網頁的網址時 Url 是 null。</summary>
+public sealed record ItemAddress(string Item, string? Url);
+
 /// <summary>不公開的連結：誰（Google 帳號）打開過。只看還在活動紀錄裡的（90 天）。</summary>
 public sealed record LinkVisitor(string Email, DateTimeOffset FirstAt, DateTimeOffset LastAt, int Count, string? Name = null)
 {

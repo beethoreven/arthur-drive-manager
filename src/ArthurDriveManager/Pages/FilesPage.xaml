@@ -85,6 +85,8 @@
                 <Button x:Name="DeleteButton" Click="OnDelete" Content="刪除" Style="{StaticResource DangerButton}" />
                 <Button x:Name="ShareButton" Click="OnShare" Content="分享…" />
                 <Button x:Name="PublicLinkButton" Click="OnLink" Content="建立連結…" />
+                <Button x:Name="CopyAddressButton" Click="OnCopyAddress" Content="複製網址"
+                        ToolTip="這個項目的網址：給看得到它的人（被分享的人），打開時照他自己的權限算" />
             </WrapPanel>
         </StackPanel>
 

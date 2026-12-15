@@ -244,6 +244,13 @@ public sealed class AdminClient : IDisposable
     public Task<JsonElement> SignOutAsync(int sessionId, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Delete, $"/admin/v1/sessions/{sessionId}", ct: ct);
 
+    /// <summary>
+    /// 一個項目的網址（#item=&lt;代號&gt;）：誰複製都一樣，打開時照每個人自己的權限算，所以可以直接給任何看得到它的人。
+    /// 項目改名或搬移（在檔案總管也一樣）之後網址照樣能用。
+    /// </summary>
+    public Task<ItemAddress> ItemAddressAsync(string path, CancellationToken ct = default) =>
+        SendAsync<ItemAddress>(HttpMethod.Post, "/admin/v1/items", new { path }, ct: ct);
+
     public Task<LinkList> LinksAsync(CancellationToken ct = default) =>
         SendAsync<LinkList>(HttpMethod.Get, "/admin/v1/links", ct: ct);
 

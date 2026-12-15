@@ -107,7 +107,7 @@ public partial class FilesPage : PageBase
         var idle = _upload is null;
         var has = Selected is not null && idle;
         OpenButton.IsEnabled = RenameButton.IsEnabled = MoveButton.IsEnabled = DeleteButton.IsEnabled = has;
-        ShareButton.IsEnabled = PublicLinkButton.IsEnabled = has;
+        ShareButton.IsEnabled = PublicLinkButton.IsEnabled = CopyAddressButton.IsEnabled = has;
         UpButton.IsEnabled = _path.Length > 0 && idle;
         FolderTools.IsEnabled = Breadcrumb.IsEnabled = Entries.IsEnabled = idle;
     }
@@ -266,6 +266,24 @@ public partial class FilesPage : PageBase
                 result = await Admin.AddLinkAsync(answer.Path, answer.Days, answer.Role, answer.QuotaBytes, answer.Access))) return;
         await LoadAsync(_path, entry.Name);
         Sharing.OfferLinkCopy(this, result!.Link);
+    }
+
+    private async void OnCopyAddress(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } entry || _upload is not null) return;
+        ItemAddress? address = null;
+        if (!await RunAsync(async () => address = await Admin.ItemAddressAsync(CloudPathOf(entry)))) return;
+        if (address!.Url is null)
+        {
+            Ui.ShowInfo(this, "還沒設定網頁的網址，所以還沒有網址可以複製。到「設定」填好網頁網址之後再試一次。");
+            return;
+        }
+        Ui.Copy(this, address.Url);
+        Ui.ShowInfo(
+            this,
+            $"已複製 /{CloudPathOf(entry)} 的網址：\n{address.Url}\n\n" +
+            "可以直接給看得到它的人（被分享這個項目或它上層資料夾的人），打開時照他自己的權限算；" +
+            "其他人打開只會看到「找不到這個項目」。要給還沒分享的人，請用「分享…」或「建立連結…」。");
     }
 
     // ------------------------------------------------------------ 上傳

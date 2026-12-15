@@ -102,6 +102,11 @@ public sealed class LiveHostTests
             var second = (await client.AddShareAsync("相片", "other@example.com", "viewer")).Share;
             Assert.AreEqual(share.GroupId, second.GroupId, "同一個項目、同一個權限是同一筆");
             Assert.AreEqual(share.Url, second.Url);
+            var address = await client.ItemAddressAsync("相片");
+            Assert.AreEqual($"https://someone.github.io/#item={address.Item}", address.Url, "檔案頁「複製網址」");
+            Assert.AreEqual(address.Url, share.Url, "分享的網址就是那個項目的網址");
+            Assert.AreEqual(address.Item, (await client.ItemAddressAsync("相片")).Item, "同一個項目同一個代號");
+            Assert.AreNotEqual(address.Item, (await client.ItemAddressAsync("文件/b.txt")).Item);
             await client.SetPersonNameAsync("other@example.com", "另一位");
             var grouped = (await client.SharesAsync()).Groups!.Single();
             Assert.AreEqual("friend@example.com、另一位", grouped.MembersText);
