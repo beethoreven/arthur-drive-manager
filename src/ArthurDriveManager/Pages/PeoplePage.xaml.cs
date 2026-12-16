@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using ArthurDriveManager.Controls;
 using ArthurDriveManager.Core;
 using ArthurDriveManager.Dialogs;
 using ArthurDriveManager.Infrastructure;
@@ -12,6 +13,7 @@ public partial class PeoplePage : PageBase
     {
         InitializeComponent();
         GridSorting.Enable(Items, "people", tieBreakMember: "Email");
+        RowMenu.Attach(Items, EditButton);
         EditButton.IsEnabled = false;
     }
 

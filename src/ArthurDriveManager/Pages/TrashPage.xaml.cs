@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using ArthurDriveManager.Controls;
 using ArthurDriveManager.Core;
 using ArthurDriveManager.Infrastructure;
 
@@ -21,6 +22,7 @@ public partial class TrashPage : PageBase
         InitializeComponent();
         GridSorting.Enable(Items, "deleted", nameof(DeletedItem.DeletedAt), ListSortDirection.Descending,
             tieBreakMember: nameof(DeletedItem.OriginalPath));
+        RowMenu.Attach(Items, RestoreButton, null, PurgeButton);
         UpdateButtons();
     }
 

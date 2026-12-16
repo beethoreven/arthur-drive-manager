@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using ArthurDriveManager.Controls;
 using ArthurDriveManager.Core;
 using ArthurDriveManager.Dialogs;
 using ArthurDriveManager.Infrastructure;
@@ -12,6 +13,7 @@ public partial class LinksPage : PageBase
     {
         InitializeComponent();
         GridSorting.Enable(Items, "links", tieBreakMember: nameof(LinkInfo.Path));
+        RowMenu.Attach(Items, CopyButton, null, ToggleButton, ExpiryButton, PermissionButton, VisitorsButton, null, RemoveButton);
         UpdateButtons();
     }
 

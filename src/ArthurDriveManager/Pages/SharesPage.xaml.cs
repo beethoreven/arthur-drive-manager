@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using ArthurDriveManager.Controls;
 using ArthurDriveManager.Core;
 using ArthurDriveManager.Dialogs;
 using ArthurDriveManager.Infrastructure;
@@ -16,6 +17,7 @@ public partial class SharesPage : PageBase
     {
         InitializeComponent();
         GridSorting.Enable(Items, "shares", tieBreakMember: "Path");
+        RowMenu.Attach(Items, DetailButton, CopyButton, null, RoleButton, QuotaButton, ReapplyButton, null, RemoveButton);
         UpdateButtons();
     }
 

@@ -114,6 +114,7 @@
                     <Separator />
                     <MenuItem Header="分享…" Click="OnShare" />
                     <MenuItem Header="建立連結…" Click="OnLink" />
+                    <MenuItem Header="複製網址" Click="OnCopyAddress" />
                 </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>

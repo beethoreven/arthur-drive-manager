@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using ArthurDriveManager.Controls;
 using ArthurDriveManager.Core;
 using ArthurDriveManager.Infrastructure;
 
@@ -24,6 +25,7 @@ public partial class EventsPage : PageBase
         ActionBox.ItemsSource = actions;
         ActionBox.SelectedIndex = 0;
         GridSorting.Enable(Items, "events", nameof(EventItem.Id), ListSortDirection.Descending);
+        RowMenu.Attach(Items, RestoreButton);
         Items.ItemsSource = _items;
         RestoreButton.IsEnabled = false;
     }
