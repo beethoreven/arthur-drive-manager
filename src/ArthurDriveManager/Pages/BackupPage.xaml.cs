@@ -20,6 +20,12 @@ public partial class BackupPage : PageBase
         InitializeComponent();
         _progressTimer = new DispatcherTimer { Interval = ProgressInterval };
         _progressTimer.Tick += async (_, _) => await RefreshQuietlyAsync();
+        // 關視窗只是收到右下角（Hide），頁面沒有卸載、Unloaded 不會來：看不到時就停，
+        // 不然備份中收起來會一直每 3 秒問到備份結束。叫出來時主視窗會重新整理這一頁，備份還在跑就再開始。
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible) _progressTimer.Stop();
+        };
     }
 
     public override async Task RefreshAsync()
@@ -75,7 +81,7 @@ public partial class BackupPage : PageBase
                               + (more > 0 ? $"\n……另外還有 {more:N0} 個" : "");
         }
 
-        if (status.Running && IsLoaded) _progressTimer.Start();
+        if (status.Running && IsLoaded && IsVisible) _progressTimer.Start();
         else _progressTimer.Stop();
     }
 
