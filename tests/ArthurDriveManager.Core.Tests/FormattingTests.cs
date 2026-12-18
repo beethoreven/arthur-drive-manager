@@ -136,7 +136,7 @@ public sealed class DisplayTests
             .Select(File.ReadAllText));
 
         var actions = new SortedSet<string>(StringComparer.Ordinal);
-        var call = new Regex(@"\.record\(\s*[^,()]+,\s*""([a-z_]+)""", RegexOptions.Singleline);
+        var call = new Regex(@"\.record(?:_repeat)?\(\s*[^,()]+,\s*""([a-z_]+)""", RegexOptions.Singleline);
         foreach (Match match in call.Matches(source)) actions.Add(match.Groups[1].Value);
         var batch = Regex.Match(source, @"BATCH_ACTIONS\s*=\s*\{([^}]*)\}");
         Assert.IsTrue(batch.Success, "BATCH_ACTIONS not found in the host source.");
@@ -158,7 +158,7 @@ public sealed class DisplayTests
         Assert.AreEqual(0, unknown.Count, "No display name for: " + string.Join(", ", unknown));
 
         var details = new SortedSet<string>(StringComparer.Ordinal);
-        var detailCall = new Regex(@"\.(?:record|update_detail)\(((?:[^()]|\([^()]*\))*)\)", RegexOptions.Singleline);
+        var detailCall = new Regex(@"\.(?:record|record_repeat|update_detail)\(((?:[^()]|\([^()]*\))*)\)", RegexOptions.Singleline);
         foreach (Match match in detailCall.Matches(source))
         {
             foreach (Match keyword in Regex.Matches(match.Groups[1].Value, @"(?<![\w.=])([a-z_]+)=(?!=)")) details.Add(keyword.Groups[1].Value);

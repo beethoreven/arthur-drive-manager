@@ -88,6 +88,7 @@ public static class Display
         ["attempted"] = "想做",
         ["client"] = "用戶端",
         ["count"] = "數量",
+        ["last_at"] = "最後一次",
         ["removed"] = "刪掉",
         ["suppressed"] = "同一分鐘內另外略過",
         ["expires_at"] = "到期",
@@ -259,7 +260,7 @@ public static class Display
                     {
                         "read" => "讀取", "write" => "上傳", "delete" => "刪除", "manage" => "整理", "login" => "登入", _ => text,
                     },
-                    "until" or "expires_at" or "since" when DateTimeOffset.TryParse(text, out var moment) => Formatting.LocalTime(moment),
+                    "until" or "expires_at" or "since" or "last_at" when DateTimeOffset.TryParse(text, out var moment) => Formatting.LocalTime(moment),
                     "source" => text switch { "recycle" => "Windows 資源回收筒", "trash" => "阿舍雲垃圾桶", _ => text },
                     "access" => LinkAccess(text),
                     "client" => Client(text),
