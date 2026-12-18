@@ -66,6 +66,18 @@ public sealed class AccessAndQuotaTests
         Assert.IsNull(setup.RestoreNotice, "Setup (or an older service) has no notice.");
     }
 
+    [TestMethod]
+    public void Restoring_a_backup_lists_the_people_and_keys_that_still_work()
+    {
+        var restored = JsonSerializer.Deserialize<SetupResult>(
+            """{"state":"running","data_root":"D:/A","ports":{"private":1,"public":2},"sessions_cleared":true,"active_shares":0,"active_links":0,"active_people":["a@gmail.com","b@gmail.com"],"active_apps":[]}""",
+            AdminClient.Json)!;
+        StringAssert.Contains(restored.RestoreNotice, "目前可以用的人員：a@gmail.com、b@gmail.com");
+        StringAssert.Contains(restored.RestoreNotice, "目前可以用的程式金鑰：（沒有）");
+        var many = restored with { ActiveApps = Enumerable.Range(1, 12).Select(i => $"app{i}").ToList() };
+        StringAssert.Contains(many.RestoreNotice, "app10……共 12 個");
+    }
+
     private static ShareGroupInfo Group(string role, long? quota, long? used) => new(
         7, "劇本", "劇本", "dir", role, null, DateTimeOffset.UnixEpoch, true, "小艾", [], quota, used);
 

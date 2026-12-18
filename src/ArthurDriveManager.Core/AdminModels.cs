@@ -132,13 +132,36 @@ public sealed record BackupCandidate(string Name, DateTimeOffset TakenAt, string
 /// </summary>
 public sealed record SetupResult(
     string State, string? DataRoot, Ports Ports,
-    bool SessionsCleared = false, int? ActiveShares = null, int? ActiveLinks = null)
+    bool SessionsCleared = false, int? ActiveShares = null, int? ActiveLinks = null,
+    List<string>? ActivePeople = null, List<string>? ActiveApps = null)
 {
-    /// <summary>從備份還原之後要給擁有者看的提示；不是還原的回應（或舊版服務）就是 null。</summary>
-    public string? RestoreNotice => SessionsCleared
-        ? "已從備份還原。所有人都要重新登入。備份之後才收回的分享"
-          + $"（{ActiveShares ?? 0} 筆）和連結（{ActiveLinks ?? 0} 條）在備份裡還開著，請到分享、連結頁確認。"
-        : null;
+    /// <summary>名單最多列幾個，其餘只說還有幾個。</summary>
+    private const int NamesShown = 10;
+
+    /// <summary>從備份還原之後要給擁有者看的提示；不是還原的回應（或舊版服務）就是 null。
+    /// 還能用的人員與程式金鑰也列出來（舊版服務沒有這兩欄，就只顯示前一段）：從較舊的每日備份還原時，之後才停用的人、
+    /// 停用或換掉的金鑰會回到備份時的樣子（使用者 2026-12-18 決定只提醒、不自動停用）。</summary>
+    public string? RestoreNotice
+    {
+        get
+        {
+            if (!SessionsCleared) return null;
+            var text = "已從備份還原。所有人都要重新登入。備份之後才收回的分享"
+                       + $"（{ActiveShares ?? 0} 筆）和連結（{ActiveLinks ?? 0} 條）在備份裡還開著，請到分享、連結頁確認。";
+            if (ActivePeople is null && ActiveApps is null) return text;
+            return text
+                   + "\n\n目前可以用的人員：" + Names(ActivePeople)
+                   + "\n目前可以用的程式金鑰：" + Names(ActiveApps)
+                   + "\n\n備份之後才停用的人、停用或換掉的程式金鑰，在這份備份裡還是可以用的。不該用的，請到人員、程式頁停用。";
+        }
+    }
+
+    private static string Names(List<string>? names) => names switch
+    {
+        null or [] => "（沒有）",
+        { Count: <= NamesShown } => string.Join("、", names),
+        _ => string.Join("、", names.Take(NamesShown)) + $"……共 {names.Count} 個",
+    };
 }
 
 // ---------------------------------------------------------------- 設定
