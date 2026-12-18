@@ -309,16 +309,4 @@ public sealed class InputsTests
             new[] { "https://a.github.io", "http://localhost:8000" }, Inputs.Lines(Inputs.TextOf(values.GetProperty("list"))),
             "A list should come back unchanged after a round trip through the box.");
     }
-
-    [TestMethod]
-    [DataRow("文件/報告.pdf", false, "文件/報告 (救回).pdf")]
-    [DataRow("報告.tar.gz", false, "報告.tar (救回).gz")]
-    [DataRow("相片/2026", true, "相片/2026 (救回)")]
-    [DataRow("v1.2", true, "v1.2 (救回)")]
-    [DataRow(".gitignore", false, ".gitignore (救回)")]
-    [DataRow("README", false, "README (救回)")]
-    public void Restore_name_when_the_original_spot_is_taken(string original, bool isDir, string expected)
-    {
-        Assert.AreEqual(expected, Inputs.RestoreName(original, isDir));
-    }
 }

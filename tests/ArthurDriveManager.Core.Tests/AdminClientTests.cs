@@ -293,14 +293,14 @@ public sealed class AdminClientTests
         [
             """{"type":"dir","path":"相片","local_path":"D:\\cloud\\相片","shares":1,"links":0,"entries":[{"name":"2026","type":"dir","mtime":"2026-12-04T01:00:00.000Z","shares":0,"links":1},{"name":"a.jpg","type":"file","size":2048,"mtime":"2026-12-04T01:00:00.000Z","shares":0,"links":0}]}""",
             """{"people":[{"email":"me@example.com","name":null,"owner":true,"disabled":false,"last_login_at":null,"shares":[],"sessions":[{"id":3,"email":"me@example.com","created_at":"2026-12-04T01:00:00.000Z","last_used_at":"2026-12-04T01:00:00.000Z","client":"Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36"}]}]}""",
-            """{"items":[{"id":"20261204-abc","original_path":"相片/a.jpg","kind":"file","size":2048,"deleted_at":"2026-12-04T01:00:00.000Z","deleted_by":"web:friend@gmail.com","reason":"overwrite"}],"retention_days":30,"folder":"D:\\cloud\\.arthur-drive\\trash"}""",
+            """{"items":[{"id":"trash:20261204-abc","source":"trash","source_name":"垃圾桶","original_path":"相片/a.jpg","name":"a.jpg","kind":"file","size":2048,"deleted_at":"2026-12-04T01:00:00.000Z","deleted_by":"web:friend@gmail.com","reason":"overwrite","restorable":true,"problem":null}],"retention_days":30,"trash_folder":"D:\\cloud\\.arthur-drive\\trash","trash_count":1,"trash_size":2048}""",
         ]);
         var handler = new FakeHandler { Reply = _ => Json(HttpStatusCode.OK, replies.Dequeue()) };
         using var client = new AdminClient(() => new AdminEndpoint(1, "t"), handler);
 
         var folder = await client.FilesAsync("相片");
         var people = await client.PeopleAsync();
-        var trash = await client.TrashAsync();
+        var trash = await client.DeletedAsync();
 
         Assert.AreEqual(2, folder.Entries!.Count);
         Assert.IsTrue(folder.Entries[0].IsDir);

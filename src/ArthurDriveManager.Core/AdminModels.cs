@@ -463,18 +463,6 @@ public sealed record LinkVisitors(List<LinkVisitor> Visitors);
 
 // ---------------------------------------------------------------- 垃圾桶與紀錄
 
-public sealed record TrashItem(string Id, string OriginalPath, string Kind, long Size, DateTimeOffset DeletedAt, string DeletedBy, string Reason)
-{
-    public string PathText => "/" + OriginalPath;
-    public string KindText => Kind == "dir" ? "資料夾" : "檔案";
-    public string SizeText => Formatting.Bytes(Size);
-    public string DeletedText => Formatting.LocalTime(DeletedAt);
-    public string WhoText => Display.Actor(DeletedBy);
-    public string ReasonText => Reason == "overwrite" ? "被新版本蓋掉" : "刪除";
-}
-
-public sealed record TrashReport(List<TrashItem> Items, int RetentionDays, string Folder);
-
 /// <summary>垃圾桶的一項（服務照樣帶 source，目前只有 trash）。</summary>
 public sealed record DeletedItem(
     string Id,

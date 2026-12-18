@@ -78,9 +78,6 @@ internal static class Ui
     public static void OpenFile(string path) =>
         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
 
-    public static void OpenUrl(string url) =>
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-
     /// <summary>複製到剪貼簿。剪貼簿偶爾被別的程式占著，重試幾次。</summary>
     public static void Copy(DependencyObject owner, string text)
     {

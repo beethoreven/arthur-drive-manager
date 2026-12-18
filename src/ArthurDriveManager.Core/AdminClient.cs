@@ -293,14 +293,6 @@ public sealed class AdminClient : IDisposable
 
     // ------------------------------------------------------------ 垃圾桶、用量、紀錄、檢查
 
-    public Task<TrashReport> TrashAsync(CancellationToken ct = default) =>
-        SendAsync<TrashReport>(HttpMethod.Get, "/admin/v1/trash", ct: ct);
-
-    /// <summary>救回。to 是 null 時放回原本的位置；原位置已經有東西時要指定別的位置（代碼 exists）。</summary>
-    public Task<JsonElement> RestoreAsync(string trashId, string? to, bool? restoreAccess = null, CancellationToken ct = default) =>
-        SendAsync<JsonElement>(HttpMethod.Post, $"/admin/v1/trash/{Segment(trashId)}/restore",
-            new { to, restore_access = restoreAccess }, ct: ct);
-
     public Task<JsonElement> PurgeAsync(string trashId, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Delete, $"/admin/v1/trash/{Segment(trashId)}", ct: ct);
 

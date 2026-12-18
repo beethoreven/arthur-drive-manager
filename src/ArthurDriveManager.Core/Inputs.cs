@@ -101,17 +101,6 @@ public static partial class Inputs
         return index < 0 ? path : path[(index + 1)..];
     }
 
-    /// <summary>救回時原本的位置被占了，建議的新位置：「報告.pdf」→「報告 (救回).pdf」；資料夾直接加在名稱後面。</summary>
-    public static string RestoreName(string originalPath, bool isDir)
-    {
-        var folder = ParentPath(originalPath);
-        var name = NameOf(originalPath);
-        var extension = isDir ? "" : Path.GetExtension(name);
-        // 「.gitignore」這種只有副檔名的，當成沒有副檔名。
-        if (extension.Length == name.Length) extension = "";
-        return JoinPath(folder, $"{name[..^extension.Length]} (救回){extension}");
-    }
-
     [GeneratedRegex(@"[\r\n,，、;；]+")]
     private static partial Regex Separators();
 

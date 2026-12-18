@@ -153,20 +153,19 @@ public sealed class LiveHostTests
 
             // Step 6: 刪除與垃圾桶
             var deleted = await client.DeleteAsync("文件/b.txt");
-            var trash = await client.TrashAsync();
+            var trash = await client.DeletedAsync();
             Assert.AreEqual(2, trash.Items.Count, "Expected the overwritten version and the deleted file in the trash.");
             Assert.AreEqual(0, trash.RetentionDays, "垃圾桶預設不自動清");
-            var gone = await client.DeletedAsync();
-            Assert.IsTrue(gone.Items.Any(item => item.Id == "trash:" + deleted.TrashId));
+            Assert.IsTrue(trash.Items.Any(item => item.Id == "trash:" + deleted.TrashId));
             var deleteEvent = (await client.EventsAsync(action: "delete")).Events.First();
             var restoredFromLog = await client.RestoreEventAsync(deleteEvent.Id, rename: false);
             Assert.AreEqual("文件/b.txt", restoredFromLog.Path);
             deleted = await client.DeleteAsync("文件/b.txt");
             CollectionAssert.AreEquivalent(new[] { "被新版本蓋掉", "刪除" }, trash.Items.Select(item => item.ReasonText).ToArray());
-            await client.RestoreAsync(deleted.TrashId, null);
-            Assert.AreEqual(1, (await client.TrashAsync()).Items.Count);
+            await client.RestoreDeletedAsync("trash:" + deleted.TrashId, rename: false);
+            Assert.AreEqual(1, (await client.DeletedAsync()).Items.Count);
             await client.EmptyTrashAsync();
-            Assert.AreEqual(0, (await client.TrashAsync()).Items.Count);
+            Assert.AreEqual(0, (await client.DeletedAsync()).Items.Count);
 
             // Step 7: 設定、清醒時段、用量、紀錄、檢查
             var settings = await client.SettingsAsync();
