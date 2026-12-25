@@ -117,8 +117,21 @@ public sealed class AdminClient : IDisposable
     public Task<AppWithKey> AddAppAsync(string name, string? root, CancellationToken ct = default) =>
         SendAsync<AppWithKey>(HttpMethod.Post, "/admin/v1/apps", new { name, root }, ct: ct);
 
-    public Task<AppWithKey> SetAppPublicAsync(string name, bool allowed, CancellationToken ct = default) =>
-        SendAsync<AppWithKey>(HttpMethod.Post, $"/admin/v1/apps/{Segment(name)}/{(allowed ? "public-on" : "public-off")}", ct: ct);
+    /// <summary>
+    /// 允許或不允許程式從網際網路連。允許時一定要有空間上限：還沒設過的要一起給 quotaBytes，設過的給 null 就沿用。
+    /// </summary>
+    public Task<AppWithKey> SetAppPublicAsync(string name, bool allowed, long? quotaBytes = null, CancellationToken ct = default) =>
+        SendAsync<AppWithKey>(
+            HttpMethod.Post, $"/admin/v1/apps/{Segment(name)}/{(allowed ? "public-on" : "public-off")}",
+            allowed && quotaBytes is not null ? new { quota_bytes = quotaBytes } : null, ct: ct);
+
+    /// <summary>設上限之前先看：程式現在的空間上限，與它的資料夾用了多少。</summary>
+    public Task<AppSpace> AppSpaceAsync(string name, CancellationToken ct = default) =>
+        SendAsync<AppSpace>(HttpMethod.Get, $"/admin/v1/apps/{Segment(name)}/quota", ct: ct);
+
+    /// <summary>設程式的空間上限；null 是不設上限（允許從網際網路連的不能不設，服務會拒絕）。</summary>
+    public Task<AppWithKey> SetAppQuotaAsync(string name, long? quotaBytes, CancellationToken ct = default) =>
+        SendAsync<AppWithKey>(HttpMethod.Put, $"/admin/v1/apps/{Segment(name)}/quota", new { quota_bytes = quotaBytes }, ct: ct);
 
     public Task<AppWithKey> SetAppEnabledAsync(string name, bool enabled, CancellationToken ct = default) =>
         SendAsync<AppWithKey>(HttpMethod.Post, $"/admin/v1/apps/{Segment(name)}/{(enabled ? "enable" : "disable")}", ct: ct);

@@ -36,6 +36,7 @@ public static class Display
         ["app_rotate_key"] = "換金鑰",
         ["app_public_on"] = "允許程式從網際網路連",
         ["app_public_off"] = "不允許程式從網際網路連",
+        ["app_quota"] = "改程式的空間上限",
         ["app_remove"] = "刪除程式",
         ["share_add"] = "分享",
         ["share_role"] = "改分享的權限",

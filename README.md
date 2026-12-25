@@ -75,7 +75,7 @@ WPF 沒有內建右下角圖示，照微軟文件的做法借用 Windows Forms �
 
 檔案就在這台電腦上，所以不需要上傳下載的介面：開檔用預設程式，大量整理就「在檔案總管開啟」。改名、移動、刪除、建資料夾則經過服務做，被刪掉的進阿舍雲的垃圾桶，指到它的分享與連結也會跟著更新。從檔案總管拖檔案或資料夾進來時，先算總大小、對照空間上限，同名的項目跳過並列出來，不會默默蓋掉。每一頁載入資料時，只採用最後一次要求的回應：快速切換資料夾時，慢的回應不會蓋掉後來打開的位置。
 
-雲端資料夾裡的檔案可能是別人放的（被分享的人、可以編輯的連結），而且沒有「從網路下載」的標記。所以打開就會執行、或是捷徑的檔案（`.exe`、`.bat`、`.ps1`、`.lnk`、`.url` 這類，清單跟服務擋別人上傳的那一份相同，在 `RiskyFiles.cs`）按「開啟」時不直接打開，改成在檔案總管裡選好它，讓你確認是自己放的再從那裡打開。
+雲端資料夾裡的檔案可能是別人放的（被分享的人、可以編輯的連結）。所以打開就會執行、是捷徑、或帶得了腳本的檔案（`.exe`、`.bat`、`.ps1`、`.lnk`、`.url`、`.html` 這類）按「開啟」時不直接打開，改成在檔案總管裡選好它，讓你確認是自己放的再從那裡打開。哪些算是由服務判斷（檔案清單的 `risky`，跟它擋別人上傳的是同一份清單），這裡不另外寫一份，兩邊不會對不上。
 
 其他幾個會先問的地方：新增程式時，它的資料夾裡已經有東西（例如刪掉的程式留下的檔案，新的程式全部讀得到）或跟別的程式的資料夾重疊；重新啟用因為項目不見了、被換掉而停用的連結（會指到那個位置上現在的項目，預設按鈕是取消）；人員頁的「重設 Google 帳號」（同一個地址第一次登入時記下的 Google 帳號，換了就登入不了，確定是本人才重設）。連結的網址在別台電腦還原備份後解不開時，「複製連結」不能按，滑鼠移上去有說明。
 
@@ -150,7 +150,7 @@ arthur-drive-manager/
 │  │  ├─ HostHome.cs            設定資料夾與 runtime.json
 │  │  ├─ FolderUpload.cs        從檔案總管拖進來的檔案與資料夾
 │  │  ├─ Autostart.cs           隨登入啟動（Run 機碼）
-│  │  └─ Display.cs、Formatting.cs、Inputs.cs、RiskyFiles.cs  顯示文字、大小與時間格式、輸入檢查、打開就會執行的檔案類型
+│  │  └─ Display.cs、Formatting.cs、Inputs.cs  顯示文字、大小與時間格式、輸入檢查
 │  └─ ArthurDriveManager/       畫面
 │     ├─ App.xaml(.cs)          啟動、單一實例、右下角、結束、沒預期到的錯誤
 │     ├─ MainWindow.xaml(.cs)   左邊的頁面清單
@@ -350,7 +350,7 @@ The admin entrance listens on 127.0.0.1 only, on a port the system picks (differ
 
 The files are on this very PC, so there is no upload or download UI: files open in their default program, and bulk reorganizing is "Open in Explorer". Renaming, moving, deleting and creating folders go through the service, so deleted items land in the arthur-drive trash and the shares and links pointing at them are updated. Files or folders dragged in from Explorer are measured first and checked against the quota; items whose names are already taken are skipped and listed, never silently overwritten. Every page uses only the response to its latest request, so a slow response cannot replace a folder you opened after it.
 
-Files in the cloud folder may have been put there by others (people you share with, editable links) and carry no "downloaded from the internet" mark. So for files that run when opened, or are shortcuts (`.exe`, `.bat`, `.ps1`, `.lnk`, `.url` and the like; the same list the service uses to refuse others' uploads, in `RiskyFiles.cs`), "Open" doesn't open them but selects them in File Explorer, so you can make sure you put them there yourself before opening them from there.
+Files in the cloud folder may have been put there by others (people you share with, editable links). So for files that run when opened, are shortcuts, or can carry scripts (`.exe`, `.bat`, `.ps1`, `.lnk`, `.url`, `.html` and the like), "Open" doesn't open them but selects them in File Explorer, so you can make sure you put them there yourself before opening them from there. The service decides which ones (`risky` in the file list, based on the same list it uses to refuse others' uploads); there is no second list here that could drift apart.
 
 Other places that ask first: adding a program whose folder already has items (for example files left by a deleted program, which the new one could all read) or overlaps another program's folder; re-enabling a link that was disabled because its item went missing or was replaced (it will point at whatever is at that location now; Cancel is the default); 「重設 Google 帳號」 (reset Google account) on the People page (the Google account recorded at an address's first sign-in; a different account cannot sign in, so reset only when sure it is the same person). When a link's address cannot be decrypted after restoring a backup on another PC, 「複製連結」 (copy link) is disabled, with an explanation on hover.
 
@@ -425,7 +425,7 @@ arthur-drive-manager/
 │  │  ├─ HostHome.cs            the settings folder and runtime.json
 │  │  ├─ FolderUpload.cs        files and folders dragged in from Explorer
 │  │  ├─ Autostart.cs           starting at sign-in (Run key)
-│  │  └─ Display.cs, Formatting.cs, Inputs.cs, RiskyFiles.cs  display text, size and time formats, input checks, file types that run when opened
+│  │  └─ Display.cs, Formatting.cs, Inputs.cs  display text, size and time formats, input checks
 │  └─ ArthurDriveManager/       the UI
 │     ├─ App.xaml(.cs)          start-up, single instance, tray, exit, unexpected errors
 │     ├─ MainWindow.xaml(.cs)   the page list on the left

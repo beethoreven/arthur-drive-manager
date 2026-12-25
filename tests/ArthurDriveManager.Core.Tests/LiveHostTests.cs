@@ -63,7 +63,13 @@ public sealed class LiveHostTests
             var rotated = await client.RotateKeyAsync("diary");
             Assert.AreNotEqual(app.Key, rotated.Key);
             Assert.IsFalse(rotated.App.Public, "A new app should not be allowed on the public entrance.");
-            Assert.IsTrue((await client.SetAppPublicAsync("diary", true)).App.Public);
+            var noLimit = await Assert.ThrowsExactlyAsync<AdminException>(() => client.SetAppPublicAsync("diary", true));
+            Assert.AreEqual(400, noLimit.Status, "允許從網際網路連的一定要有空間上限");
+            Assert.AreEqual(0L, (await client.AppSpaceAsync("diary")).UsedBytes);
+            var allowed = (await client.SetAppPublicAsync("diary", true, 1L << 30)).App;
+            Assert.IsTrue(allowed.Public);
+            Assert.AreEqual(1L << 30, allowed.QuotaBytes);
+            Assert.AreEqual(2L << 30, (await client.SetAppQuotaAsync("diary", 2L << 30)).App.QuotaBytes);
             Assert.AreEqual("已停用", (await client.SetAppEnabledAsync("diary", false)).App.StatusText);
             Assert.AreEqual(1, (await client.AppsAsync()).Apps.Count);
 
@@ -82,6 +88,7 @@ public sealed class LiveHostTests
             Assert.AreEqual(14, replaced.Size);
             var folder = await client.FilesAsync("相片/2026");
             Assert.AreEqual("a.txt", folder.Entries!.Single().Name);
+            Assert.IsFalse(folder.Entries!.Single().ShowInsteadOfOpen);
             Assert.IsTrue(
                 string.Equals(Path.Combine(data, "相片", "2026"), folder.LocalPath, StringComparison.OrdinalIgnoreCase), folder.LocalPath);
             var file = await client.FilesAsync("相片/2026/a.txt");

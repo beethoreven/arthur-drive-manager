@@ -13,7 +13,7 @@ public partial class AppsPage : PageBase
     {
         InitializeComponent();
         GridSorting.Enable(Items, "apps", tieBreakMember: "Name");
-        RowMenu.Attach(Items, OpenFolderButton, null, RotateButton, PublicButton, ToggleButton, null, RemoveButton);
+        RowMenu.Attach(Items, OpenFolderButton, null, RotateButton, PublicButton, QuotaButton, ToggleButton, null, RemoveButton);
         UpdateButtons();
     }
 
@@ -29,7 +29,10 @@ public partial class AppsPage : PageBase
         FooterText.Text = list.Apps.Count == 0
             ? "還沒有程式。按「新增程式…」建立一個，會拿到它的金鑰。"
             : $"{list.Apps.Count(app => app.Enabled)} 個使用中" +
-              (list.Apps.Any(app => !app.Enabled) ? $"、{list.Apps.Count(app => !app.Enabled)} 個已停用" : "");
+              (list.Apps.Any(app => !app.Enabled) ? $"、{list.Apps.Count(app => !app.Enabled)} 個已停用" : "") +
+              (list.Apps.Any(app => app.NeedsQuota)
+                  ? $"。有 {list.Apps.Count(app => app.NeedsQuota)} 個允許從網際網路連、但沒有空間上限：選它，按「空間上限…」設一個。"
+                  : "");
         UpdateButtons();
     }
 
@@ -37,7 +40,7 @@ public partial class AppsPage : PageBase
     {
         var app = Selected;
         RotateButton.IsEnabled = ToggleButton.IsEnabled = OpenFolderButton.IsEnabled = RemoveButton.IsEnabled =
-            PublicButton.IsEnabled = app is not null;
+            PublicButton.IsEnabled = QuotaButton.IsEnabled = app is not null;
         PublicButton.Content = app is { Public: true } ? "不允許從網際網路連" : "允許從網際網路連";
         ToggleButton.Content = app is { Enabled: false } ? "啟用" : "停用";
     }
@@ -101,8 +104,12 @@ public partial class AppsPage : PageBase
     private async void OnPublic(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } app) return;
-        if (!app.Public
-            && !Ui.Confirm(
+        if (app.Public)
+        {
+            if (await RunAsync(() => Admin.SetAppPublicAsync(app.Name, false))) await RefreshAsync();
+            return;
+        }
+        if (!Ui.Confirm(
                 this,
                 $"允許程式 {app.Name} 從網際網路連？\n\n" +
                 "它就能經過公開入口（https://<這台的名稱>.<tailnet>.ts.net）存取它的資料夾，那台裝置不用裝 Tailscale。" +
@@ -111,7 +118,26 @@ public partial class AppsPage : PageBase
         {
             return;
         }
-        if (await RunAsync(() => Admin.SetAppPublicAsync(app.Name, !app.Public))) await RefreshAsync();
+        long? quota = null;
+        if (app.QuotaBytes is null)
+        {
+            // 允許從網際網路連的一定要有空間上限：還沒設過的，這裡一起問。
+            AppSpace? space = null;
+            if (!await RunAsync(async () => space = await Admin.AppSpaceAsync(app.Name))) return;
+            if (!AppQuotaDialog.Ask(this, app, space!, mandatory: true, out var asked)) return;
+            quota = asked;
+        }
+        if (await RunAsync(() => Admin.SetAppPublicAsync(app.Name, true, quota))) await RefreshAsync();
+    }
+
+    private async void OnQuota(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } app) return;
+        AppSpace? space = null;
+        if (!await RunAsync(async () => space = await Admin.AppSpaceAsync(app.Name))) return;
+        if (!AppQuotaDialog.Ask(this, app, space!, mandatory: app.Public, out var quota)) return;
+        if (quota == app.QuotaBytes) return;
+        if (await RunAsync(() => Admin.SetAppQuotaAsync(app.Name, quota))) await RefreshAsync();
     }
 
     private void OnOpenFolder(object sender, RoutedEventArgs e)

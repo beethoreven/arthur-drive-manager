@@ -107,7 +107,7 @@ public sealed class DisplayTests
             "login", "rejected", "preview", "download",
             "restore_backup", "add", "modify", "add_many", "delete_many", "explorer_missed", "first_login",
             "link_downgraded", "link_permission", "identity_reset",
-            "app_public_on", "app_public_off", "person_name", "folder_backup", "backup_settings",
+            "app_public_on", "app_public_off", "app_quota", "person_name", "folder_backup", "backup_settings",
             "upload_folder", "download_batch", "download_archive", "share_quota", "logout_all",
             "share_kept_closed", "link_kept_closed",
         ];

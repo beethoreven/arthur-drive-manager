@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace ArthurDriveManager.Core;
 
-/// <summary>資料夾上限的輸入（單位 GB，1 GB＝1024³ 位元組）：連結與分享共用同一個範圍。</summary>
+/// <summary>資料夾上限的輸入（單位 GB，1 GB＝1024³ 位元組）：連結、分享與程式共用同一個範圍。</summary>
 public static class QuotaInput
 {
     public const long GiB = 1024L * 1024 * 1024;
@@ -19,6 +19,13 @@ public static class QuotaInput
         if (double.IsNaN(gb) || gb < MinGb || gb > MaxGb) return null;
         return (long)Math.Round(gb * GiB);
     }
+
+    /// <summary>
+    /// 第一次替程式設上限時先填的數字：至少 10 GB，已經用很多的給用量的四倍（蓋掉與刪掉的舊版在垃圾桶清掉之前也算），
+    /// 整數 GB。
+    /// </summary>
+    public static long Suggest(long usedBytes) =>
+        (long)Math.Clamp(Math.Ceiling(usedBytes * 4.0 / GiB), 10, MaxGb) * GiB;
 
     public static string FormatGb(long bytes) => (bytes / (double)GiB).ToString("0.##", CultureInfo.InvariantCulture);
 }

@@ -5,7 +5,7 @@ using ArthurDriveManager.Core;
 
 namespace ArthurDriveManager.Core.Tests;
 
-/// <summary>救回時一起恢復分享與連結、從備份還原的提示、分享的空間上限。</summary>
+/// <summary>救回時一起恢復分享與連結、從備份還原的提示、分享與程式的空間上限。</summary>
 [TestClass]
 public sealed class AccessAndQuotaTests
 {
@@ -105,6 +105,46 @@ public sealed class AccessAndQuotaTests
         await client.SetShareQuotaAsync(7, null);
         Assert.AreEqual("/admin/v1/share-groups/7/quota", handler.Paths[1]);
         StringAssert.Contains(handler.Bodies[1], "\"quota_bytes\":null", "No limit is sent as null, not left out.");
+    }
+
+    [TestMethod]
+    public async Task Program_space_is_read_and_set()
+    {
+        const string app = """{"app":{"name":"diary","root":"apps/diary","key_hint":"ad_1234","created_at":"2026-12-04T01:00:00.000Z","enabled":true,"public":true,"public_at":"2026-12-04T02:00:00.000Z","quota_bytes":1073741824,"used_bytes":4096}}""";
+        var handler = new Replies((HttpStatusCode.OK, """{"quota_bytes":null,"used_bytes":4096}"""), (HttpStatusCode.OK, app));
+        using var client = new AdminClient(() => new AdminEndpoint(1, "t"), handler);
+
+        var space = await client.AppSpaceAsync("diary");
+        Assert.IsNull(space.QuotaBytes);
+        Assert.AreEqual(4096L, space.UsedBytes);
+        var changed = (await client.SetAppQuotaAsync("diary", 1L << 30)).App;
+        Assert.AreEqual($"{Formatting.Bytes(4096)} / {Formatting.Bytes(1L << 30)}", changed.QuotaText);
+        await client.SetAppQuotaAsync("diary", null);
+        Assert.AreEqual("/admin/v1/apps/diary/quota", handler.Paths[1]);
+        Assert.AreEqual("""{"quota_bytes":1073741824}""", handler.Bodies[1]);
+        Assert.AreEqual("""{"quota_bytes":null}""", handler.Bodies[2], "No limit is sent as null, not left out.");
+    }
+
+    [TestMethod]
+    public void Programs_allowed_from_the_internet_without_a_limit_stand_out()
+    {
+        var app = new AppInfo("diary", "apps/diary", "k", DateTimeOffset.UnixEpoch, true, null, null, null);
+        Assert.AreEqual("不設上限", app.QuotaText);
+        Assert.IsFalse(app.NeedsQuota);
+        var allowed = app with { Public = true };
+        Assert.IsTrue(allowed.NeedsQuota);
+        Assert.AreEqual("沒有上限，請設定", allowed.QuotaText);
+        Assert.IsFalse((allowed with { QuotaBytes = 1L << 30 }).NeedsQuota);
+        Assert.IsTrue(app.QuotaSortKey > (app with { QuotaBytes = 1L << 40 }).QuotaSortKey, "No limit sorts as the largest.");
+    }
+
+    [TestMethod]
+    public void Suggested_limit_leaves_room_for_old_versions_in_the_trash()
+    {
+        Assert.AreEqual(10L << 30, QuotaInput.Suggest(0));
+        Assert.AreEqual(10L << 30, QuotaInput.Suggest(1L << 30));
+        Assert.AreEqual(21L << 30, QuotaInput.Suggest((5L << 30) + 1), "四倍，進位到整數 GB");
+        Assert.AreEqual(1000L << 30, QuotaInput.Suggest(900L << 30), "不超過可以設的最大值");
     }
 
     [TestMethod]

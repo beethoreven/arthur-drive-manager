@@ -187,11 +187,21 @@ public sealed record AppInfo(
     DateTimeOffset? LastSeenAt,
     string? LastClient,
     bool Public = false,
-    DateTimeOffset? PublicAt = null)
+    DateTimeOffset? PublicAt = null,
+    long? QuotaBytes = null,
+    long? UsedBytes = null)
 {
     public string StatusText => Enabled ? "使用中" : "已停用";
     /// <summary>能不能從網際網路（公開入口）連；不允許的只能走私人入口（Tailscale）。</summary>
     public string PublicText => Public ? "允許" : "不允許";
+    /// <summary>允許從網際網路連、卻沒有空間上限：這個規定之前就允許的程式，照常能用，但應該設一個。</summary>
+    public bool NeedsQuota => Public && QuotaBytes is null;
+    /// <summary>「空間」欄：用了多少／上限。</summary>
+    public string QuotaText => QuotaBytes is { } quota
+        ? $"{Formatting.Bytes(UsedBytes ?? 0)} / {Formatting.Bytes(quota)}"
+        : NeedsQuota ? "沒有上限，請設定" : "不設上限";
+    /// <summary>照上限排序用：不設上限排在最大。</summary>
+    public long QuotaSortKey => QuotaBytes ?? long.MaxValue;
     public string RootText => "/" + Root;
     public string LastSeenText => Formatting.LocalTime(LastSeenAt, "還沒連線過");
     public string KeyText => $"{KeyHint}…";
@@ -200,6 +210,9 @@ public sealed record AppInfo(
 public sealed record AppList(List<AppInfo> Apps);
 
 public sealed record AppWithKey(AppInfo App, string? Key);
+
+/// <summary>程式的空間：上限（null 是不設上限），與它的資料夾現在用了多少（加上從那裡刪掉、還在垃圾桶的）。</summary>
+public sealed record AppSpace(long? QuotaBytes, long UsedBytes);
 
 public sealed record AppRootOverlap(string Name, string Root);
 
@@ -234,9 +247,16 @@ public sealed record FileEntry(
     string? TypeName = null,
     int PublicLinks = 0,
     int SignedInLinks = 0,
-    List<string>? ShareNames = null)
+    List<string>? ShareNames = null,
+    bool? Risky = null)
 {
     public bool IsDir => Type == "dir";
+    /// <summary>
+    /// 按「開啟」時不直接打開，改成在檔案總管裡顯示。雲端資料夾裡的檔案可能是別人放的：打開就會執行、是捷徑、或看起來
+    /// 可以跟別的東西一模一樣的，由你自己決定要不要打開。哪些算是由服務判斷（跟它擋別人上傳的是同一份清單，這裡
+    /// 不另外寫一份）；服務沒說的話當作是。
+    /// </summary>
+    public bool ShowInsteadOfOpen => !IsDir && Risky != false;
     /// <summary>檔案總管「類型」欄的那個字（服務算好的，例如「PDF 文件」）。舊版的服務沒給時自己猜一個。</summary>
     public string TypeText => TypeName ?? (IsDir ? "資料夾" : "檔案");
     public string SizeText => IsDir ? "" : Formatting.Bytes(Size ?? 0);

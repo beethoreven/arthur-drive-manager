@@ -185,13 +185,33 @@ public sealed class AdminClientTests
         var handler = new FakeHandler { Reply = _ => Json(HttpStatusCode.OK, """{"app":{"name":"diary","root":"apps/diary","key_hint":"ad_1234","created_at":"2026-12-04T01:00:00.000Z","enabled":true,"public":true,"public_at":"2026-12-04T02:00:00.000Z"}}""") };
         using var client = new AdminClient(() => new AdminEndpoint(1, "t"), handler);
 
-        var changed = await client.SetAppPublicAsync("diary", true);
+        var changed = await client.SetAppPublicAsync("diary", true, 10L << 30);
         await client.SetAppPublicAsync("diary", false);
+        await client.SetAppPublicAsync("diary", true);
 
         Assert.IsTrue(changed.App.Public);
         Assert.AreEqual("允許", changed.App.PublicText);
         Assert.AreEqual("/admin/v1/apps/diary/public-on", handler.Requests[0].Request.RequestUri!.AbsolutePath);
+        Assert.AreEqual("""{"quota_bytes":10737418240}""", handler.Requests[0].Body);
         Assert.AreEqual("/admin/v1/apps/diary/public-off", handler.Requests[1].Request.RequestUri!.AbsolutePath);
+        Assert.IsNull(handler.Requests[2].Body, "之前設過上限的，不用再送一次");
+    }
+
+    [TestMethod]
+    public async Task Files_say_whether_they_should_be_opened_directly()
+    {
+        const string json = """
+            {"type":"dir","path":"","local_path":"D:\\cloud","shares":0,"links":0,"entries":[
+              {"name":"工具.exe","type":"file","mtime":null,"size":1,"shares":0,"links":0,"risky":true},
+              {"name":"相片.jpg","type":"file","mtime":null,"size":1,"shares":0,"links":0,"risky":false},
+              {"name":"舊版服務沒說.txt","type":"file","mtime":null,"size":1,"shares":0,"links":0},
+              {"name":"資料夾.exe","type":"dir","mtime":null,"size":null,"shares":0,"links":0,"risky":false}]}
+            """;
+        using var client = new AdminClient(() => new AdminEndpoint(1, "t"), new FakeHandler { Reply = _ => Json(HttpStatusCode.OK, json) });
+
+        var listing = await client.FilesAsync("");
+
+        CollectionAssert.AreEqual(new[] { true, false, true, false }, listing.Entries!.Select(entry => entry.ShowInsteadOfOpen).ToArray());
     }
 
     [TestMethod]

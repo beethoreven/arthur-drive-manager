@@ -175,11 +175,10 @@ public partial class FilesPage : PageBase
         }
         var local = LocalPathOf(entry);
         if (local is null) return;
-        if (RiskyFiles.IsRisky(local))
+        if (entry.ShowInsteadOfOpen)
         {
-            // 雲端資料夾裡的檔案可能是別人放的：打開就會執行的類型不直接打開，交給你在檔案總管裡決定。
             Ui.ShowInFolder(local);
-            Ui.ShowInfo(this, $"「{entry.Name}」打開就會執行（或是捷徑），已經在檔案總管裡選好它；確定是你自己放的再從那裡打開。");
+            Ui.ShowInfo(this, $"「{entry.Name}」這種檔案打開就會執行、是捷徑，或是可以做得跟別的畫面一樣的網頁。已經在檔案總管裡選好它；確定是你自己放的再從那裡打開。");
             return;
         }
         try
