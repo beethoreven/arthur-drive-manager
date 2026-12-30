@@ -27,7 +27,7 @@ public partial class App : Application
         if (e.Args.Contains(SingleInstance.ExitArgument, StringComparer.OrdinalIgnoreCase))
         {
             // 安裝檔更新或解除安裝前呼叫：請正在執行的那一個停掉服務、結束，等它真的結束（服務收尾最多約 45 秒）。
-            // 結束代碼 0：沒有在執行或已經結束；1：等太久還沒結束（安裝檔會再請 Windows 關掉用到檔案的程式）。
+            // 結束代碼 0：沒有在執行或已經結束；1：等太久還沒結束（執行檔換不掉，安裝檔會停下來說明）。
             Shutdown(SingleInstance.RequestExit(home.Path, TimeSpan.FromSeconds(90)) ? 0 : 1);
             return;
         }

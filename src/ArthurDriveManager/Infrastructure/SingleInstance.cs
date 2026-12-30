@@ -100,6 +100,7 @@ internal sealed class SingleInstance : IDisposable
         }
     }
 
+    /// <summary>安裝檔（installer.iss 的 ManagerRunning）用同一個算法看有沒有在執行，改這裡要一起改。</summary>
     private static string NameFor(string key) =>
         "ArthurDriveManager-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key.ToUpperInvariant())))[..16];
 

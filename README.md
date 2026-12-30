@@ -101,7 +101,8 @@ WPF 沒有內建右下角圖示，照微軟文件的做法借用 Windows Forms �
 
 - 安裝資料夾裡是 `dotnet publish` 出來的阿舍雲管理（自帶 .NET 執行環境，裝的電腦不用另外裝 .NET）與 `host\` 底下 PyInstaller 打包的服務。設定、資料庫、紀錄在 `%LocalAppData%\ArthurDrive`，雲端資料夾在你選的位置，都不在安裝資料夾裡：更新版本不會動到它們。
 - 「登入 Windows 時自動啟動」只在第一次安裝時問。之後以設定頁的開關為準，更新版本不會把你關掉的再打開。
-- 更新與解除安裝前，先用 `--exit` 請正在執行的舊版停掉服務並結束；萬一還沒結束，再請 Windows 的 Restart Manager 關掉用到檔案的程式。更新時先刪掉舊的 `host\` 資料夾，不留下新版已經不用的檔案。
+- 更新與解除安裝前，先用 `--exit` 請正在執行的舊版停掉服務並結束；還有別的程式開著安裝資料夾裡的檔案時，再請 Windows 的 Restart Manager 關掉它們。更新時先刪掉舊的 `host\` 資料夾，不留下新版已經不用的檔案。
+- 刪掉舊檔之前，先確認 `ArthurDriveManager.exe` 與 `host\arthur-drive-host.exe` 都寫得進去。有一個不行（還在使用中，或被防毒軟體封住）就停下來說明原因，舊版的檔案原封不動；舊版原本在執行的話會重新啟動它，雲端不會停著。
 - 解除安裝時刪掉隨登入啟動的值（只刪指到這份安裝的），再問要不要一併刪除設定（預設「否」，安靜模式一律保留）。雲端資料夾裡的檔案（包括阿舍雲的垃圾桶）一律不刪。
 - 安裝畫面是英文：Inno Setup 附的語言檔沒有繁體中文。我們自己的字（工作、捷徑、詢問）是中文。安裝檔的檔名用英文（`ArthurDrive-Setup-<版本>.exe`），上傳到別的地方時中文檔名常被改掉。
 
@@ -376,7 +377,8 @@ Built with Inno Setup and installed in `%LocalAppData%\Programs\ArthurDrive` (`P
 
 - The install folder holds the manager from `dotnet publish` (with its own .NET runtime, so the PC needs no separate .NET install) and the PyInstaller-packaged service under `host\`. Settings, the database and logs are in `%LocalAppData%\ArthurDrive`, and the cloud folder is wherever you chose, all outside the install folder: upgrades never touch them.
 - "Start when I sign in to Windows" is asked only on the first install. After that the switch on the Settings page decides; an upgrade never turns it back on.
-- Before an upgrade or uninstall, `--exit` asks the running old version to stop the service and exit; if it still hasn't, Windows' Restart Manager is asked to close the programs using the files. An upgrade deletes the old `host\` folder first so files the new version no longer uses don't linger.
+- Before an upgrade or uninstall, `--exit` asks the running old version to stop the service and exit; if other programs still have files in the install folder open, Windows' Restart Manager is asked to close them. An upgrade deletes the old `host\` folder first so files the new version no longer uses don't linger.
+- Before deleting anything, the installer checks that both `ArthurDriveManager.exe` and `host\arthur-drive-host.exe` can be written. If one cannot (still in use, or blocked by antivirus), it stops and says why, leaving the old version untouched; if the old version was running, it is started again so the cloud does not stay down.
 - Uninstalling removes the start-at-sign-in value (only if it points at this installation), then asks whether to delete the settings too (default "No"; silent mode always keeps them). The files in the cloud folder, the arthur-drive trash included, are never deleted.
 - The installer screens are in English because Inno Setup ships no Traditional Chinese language file; our own text (tasks, shortcuts, questions) is Chinese. The installer's file name is English (`ArthurDrive-Setup-<version>.exe`), since Chinese file names often get mangled when uploaded elsewhere.
 

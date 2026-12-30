@@ -17,6 +17,7 @@
 #define RunValueName "ArthurDriveManager"
 #define BackgroundArgument "--background"
 #define ExitArgument "--exit"
+#define HostExeName "host\arthur-drive-host.exe"
 
 #define StagedExe AddBackslash(SourcePath) + "staging\app\" + MyAppExeName
 #if !FileExists(StagedExe)
@@ -49,7 +50,7 @@ SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 WizardStyle=modern
-; 更新時，PrepareToInstall 先請舊版自己結束；萬一還沒結束，再請 Windows 關掉用到這些檔案的程式。
+; 更新時，PrepareToInstall 先請舊版自己結束，並確認執行檔寫得進去；還有別的程式開著其他檔案時，再請 Windows 關掉它們。
 CloseApplications=yes
 RestartApplications=no
 
@@ -60,6 +61,7 @@ Name: "desktopicon"; Description: "在桌面建立捷徑"; GroupDescription: "�
 
 [InstallDelete]
 ; 服務是 PyInstaller 打包的一整個資料夾：先刪掉舊版的，免得留下新版已經不用的檔案。
+; 刪了就回不去，所以 PrepareToInstall 先確認新的執行檔放得進去，放不進去就不會走到這裡。
 Type: filesandordirs; Name: "{app}\host"
 
 [Files]
@@ -92,17 +94,100 @@ begin
   Result := RegKeyExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{B1F9FCE9-0A80-4871-80CE-B37557CBA277}_is1');
 end;
 
+{ 阿舍雲管理是不是正在執行：看它的 mutex，名稱的算法跟 SingleInstance.cs 的 NameFor、HostHome.DefaultPath 一致。 }
+function ManagerRunning: Boolean;
+var
+  Local: String;
+begin
+  Local := GetEnv('LOCALAPPDATA');
+  if Local = '' then
+    Local := ExpandConstant('{localappdata}');
+  Result := CheckForMutexes('Local\ArthurDriveManager-' +
+    Uppercase(Copy(GetSHA256OfString(Utf8Encode(AnsiUppercase(AddBackslash(Local) + 'ArthurDrive'))), 1, 16)));
+end;
+
+{ 這個執行檔的位置寫不寫得進去。防毒隔離過的檔案，原本的路徑可能一直被封住，連空的檔案都放不進去。
+  已經有檔案時接在後面寫空的內容，檔案不會變；還沒有時（第一次安裝）放一個空的再拿掉。
+  剛結束的程式或防毒可能還開著它，所以等一下再試，最多約 10 秒。 }
+function CanWrite(Place: String): Boolean;
+var
+  Existed: Boolean;
+  Parent, Root: String;
+  Round: Integer;
+begin
+  Existed := FileExists(Place);
+  Root := ExpandConstant('{app}');
+  Parent := ExtractFileDir(Place);
+  if not Existed then
+    ForceDirectories(Parent);
+  Result := SaveStringToFile(Place, '', True);
+  Round := 0;
+  while (not Result) and (Round < 20) do
+  begin
+    Sleep(500);
+    Result := SaveStringToFile(Place, '', True);
+    Round := Round + 1;
+  end;
+  if not Result then
+    Log('Cannot write: ' + Place);
+  if Existed then
+    Exit;
+  if Result and not DeleteFile(Place) then
+  begin
+    Sleep(500);
+    DeleteFile(Place);
+  end;
+  { 只刪得掉空的資料夾 }
+  while (Length(Parent) >= Length(Root)) and RemoveDir(Parent) do
+    Parent := ExtractFileDir(Parent);
+end;
+
+{ 兩個執行檔裡寫不進去的那一個，都可以就是空的。Present 是 True 時看已經在那裡的能不能換掉，False 時看還沒有的能不能放。 }
+function Refused(Present: Boolean): String;
+var
+  Place: String;
+begin
+  Result := '';
+  Place := ExpandConstant('{app}\{#MyAppExeName}');
+  if (FileExists(Place) = Present) and not CanWrite(Place) then
+    Result := Place;
+  if Result <> '' then
+    Exit;
+  Place := ExpandConstant('{app}\{#HostExeName}');
+  if (FileExists(Place) = Present) and not CanWrite(Place) then
+    Result := Place;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  Exe: String;
+  Exe, Blocked: String;
+  WasRunning: Boolean;
   ResultCode: Integer;
 begin
   Result := '';
-  { 更新版本：先請正在執行的舊版停掉服務、結束，檔案才換得掉。沒有在執行時它馬上結束。
-    等太久還沒結束也繼續：接下來 Windows 的 Restart Manager 會列出用到檔案的程式。 }
+  { 接下來會先刪掉舊的服務再放新的：有執行檔放不進去的話，現在就停下來，不然新的舊的都不能用。
+    還沒有檔案的位置先看，這時候舊版還沒停，可以照常用。 }
+  Blocked := Refused(False);
+  if Blocked <> '' then
+  begin
+    Result := '這個檔案放不進去，可能被防毒軟體封住了：' + #13#10 + Blocked + #13#10#13#10 +
+      '請先到防毒軟體的隔離區把它還原，或把安裝資料夾加進例外，再重新執行安裝檔。現在什麼都還沒換掉。';
+    Exit;
+  end;
+  { 更新版本：先請正在執行的舊版停掉服務、結束，檔案才換得掉。沒有在執行時它馬上結束。 }
   Exe := ExpandConstant('{app}\{#MyAppExeName}');
+  WasRunning := ManagerRunning;
   if FileExists(Exe) then
     Exec(Exe, '{#ExitArgument}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Blocked := Refused(True);
+  if Blocked = '' then
+    Exit;
+  Result := '這個檔案換不掉，可能還在使用中，或被防毒軟體封住了：' + #13#10 + Blocked + #13#10#13#10 +
+    '請等一下再重新執行安裝檔；還是不行的話，看看防毒軟體的隔離區，或重新開機再試。舊版的檔案都還在，什麼都還沒換掉。';
+  { 舊版剛才被請走了：檔案沒動，把它叫回來，雲端才不會停著。 }
+  if WasRunning and not ManagerRunning then
+    if not Exec(Exe, '{#BackgroundArgument}', '', SW_SHOWNORMAL, ewNoWait, ResultCode) then
+      Result := Result + #13#10#13#10 + '{#MyAppName}已經結束，而且沒辦法自動重新啟動：雲端現在是停著的，請自己打開它。';
 end;
 
 { 隨登入啟動的值可能是安裝時寫的，也可能是之後在阿舍雲管理裡打開的：指到這份安裝的才刪，
